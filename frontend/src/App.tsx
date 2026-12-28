@@ -3,7 +3,6 @@ import { Link, Route, Routes } from 'react-router'
 import { GuestOnly, RequireRole } from './auth/guards'
 import { Header } from './components/Header'
 import { Loading } from './components/Loading'
-import { AdminHome } from './pages/AdminHome'
 import { DealPage } from './pages/customer/DealPage'
 import { Deals } from './pages/customer/Deals'
 import { Orders } from './pages/customer/Orders'
@@ -13,6 +12,7 @@ import { SignUp } from './pages/SignUp'
 
 // These pages are downloaded only when someone opens them.
 const OrderPage = lazy(() => import('./pages/customer/OrderPage').then((m) => ({ default: m.OrderPage })))
+const AdminHome = lazy(() => import('./pages/AdminHome').then((m) => ({ default: m.AdminHome })))
 const ShopHome = lazy(() => import('./pages/owner/ShopHome').then((m) => ({ default: m.ShopHome })))
 const ItemForm = lazy(() => import('./pages/owner/ItemForm').then((m) => ({ default: m.ItemForm })))
 const Scan = lazy(() => import('./pages/owner/Scan').then((m) => ({ default: m.Scan })))

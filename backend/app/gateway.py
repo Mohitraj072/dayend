@@ -43,11 +43,11 @@ class RazorpayGateway(Gateway):
         self.secret = key_secret
         self.webhook_secret = webhook_secret
 
-    def create_order(self, amount_paise, receipt):
+    def _post(self, path, data):
         login = base64.b64encode(f"{self.key_id}:{self.secret}".encode()).decode()
         request = urllib.request.Request(
-            "https://api.razorpay.com/v1/orders",
-            data=json.dumps({"amount": amount_paise, "currency": "INR", "receipt": receipt}).encode(),
+            "https://api.razorpay.com/v1" + path,
+            data=json.dumps(data).encode(),
             headers={"Authorization": f"Basic {login}", "Content-Type": "application/json"},
         )
         try:
@@ -55,6 +55,12 @@ class RazorpayGateway(Gateway):
                 return json.load(response)["id"]
         except (urllib.error.URLError, TimeoutError, ValueError, KeyError) as error:
             raise GatewayError(str(error)) from error
+
+    def create_order(self, amount_paise, receipt):
+        return self._post("/orders", {"amount": amount_paise, "currency": "INR", "receipt": receipt})
+
+    def refund(self, payment_id, amount_paise):
+        self._post(f"/payments/{payment_id}/refund", {"amount": amount_paise})
 
     def is_genuine_webhook(self, raw_body, signature):
         if not self.webhook_secret:
@@ -73,6 +79,9 @@ class DemoGateway(Gateway):
 
     def create_order(self, _amount_paise, _receipt):
         return f"demo_order_{uuid4().hex}"
+
+    def refund(self, _payment_id, _amount_paise):
+        """Nothing to send back, because no money moved."""
 
     def pay(self, gateway_order):
         payment_id = f"demo_pay_{uuid4().hex}"

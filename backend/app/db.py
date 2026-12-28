@@ -15,6 +15,11 @@ class Database:
             kwargs={"row_factory": dict_row, "connect_timeout": 10},
         )
 
+    def transaction(self):
+        """Several steps that succeed or fail together: with db.transaction() as conn: ..."""
+        self.pool.open()
+        return self.pool.connection()
+
     def one(self, sql, params=()):
         """Run a query and return the first row as a dictionary, or None."""
         self.pool.open()  # does nothing if already open

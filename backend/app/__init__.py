@@ -8,6 +8,7 @@ from flask_cors import CORS
 from psycopg_pool import PoolTimeout
 from werkzeug.exceptions import HTTPException
 
+from .admin import admin
 from .auth import TokenVerifier
 from .customer import customer
 from .db import Database
@@ -34,7 +35,6 @@ def create_app(verifier=None):
     app.config["SUPABASE_URL"] = os.environ["SUPABASE_URL"].rstrip("/")
     app.extensions["db"] = Database(os.environ["DATABASE_URL"])
     app.extensions["verifier"] = verifier or TokenVerifier(app.config["SUPABASE_URL"])
-
     app.extensions["gateway"] = choose_gateway(os.environ)
 
     # Only our own website may call this API from a browser.
@@ -45,6 +45,13 @@ def create_app(verifier=None):
     app.register_blueprint(customer, url_prefix="/api")
     app.register_blueprint(payments, url_prefix="/api")
     app.register_blueprint(owner, url_prefix="/api/shop")
+    app.register_blueprint(admin, url_prefix="/api/admin")
+
+    @app.after_request
+    def security_headers(response):
+        response.headers["Cache-Control"] = "no-store"  # never keep private answers in a cache
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        return response
 
     @app.errorhandler(HTTPException)
     def http_error(error):
