@@ -1,0 +1,62 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/baloo-2';
+@import '@fontsource/mukta/latin-400.css';
+@import '@fontsource/mukta/latin-600.css';
+
+/* Colours come from an Indian bakery: pink cake box, plum jam, yellow price sticker. */
+@theme {
+  --color-box: #ffc7d5;
+  --color-box-light: #fff0f4;
+  --color-plum: #3b1030;
+  --color-plum-soft: #75485f;
+  --color-sticker: #ffce38;
+  --color-leaf: #1d7541;
+  --color-alarm: #b3202c;
+  --font-display: 'Baloo 2 Variable', sans-serif;
+  --font-body: 'Mukta', 'Nirmala UI', sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-white font-body text-lg leading-relaxed text-plum antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display font-bold leading-[1.05] text-balance;
+  }
+  button {
+    @apply cursor-pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-plum);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-12 items-center justify-center rounded-lg px-6 py-2 font-semibold no-underline;
+  }
+  .btn-main {
+    @apply bg-plum text-white hover:bg-[#572048] disabled:cursor-wait disabled:opacity-60;
+  }
+  .btn-plain {
+    @apply border-2 border-plum text-plum hover:bg-white/60;
+  }
+}
+
+/* The shutter comes down once when the page opens. */
+@keyframes shutter {
+  from {
+    transform: translateY(-100%);
+  }
+}
+.shutter {
+  animation: shutter 1.4s cubic-bezier(0.3, 0.9, 0.4, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .shutter {
+    animation: none;
+  }
+}

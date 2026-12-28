@@ -1,0 +1,40 @@
+import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
+import { Field } from '../components/Field'
+import { supabase } from '../lib/supabase'
+
+export function Login() {
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    setError('')
+    setBusy(true)
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+    setBusy(false)
+    if (error) {
+      setError(
+        error.code === 'invalid_credentials'
+          ? 'That email and password do not match. Check both and try again.'
+          : error.message,
+      )
+    }
+    // On success, AuthProvider notices the login and opens the right page.
+  }
+
+  return (
+    <main className="mx-auto max-w-md px-5 py-12">
+      <h1 className="text-4xl">Log in</h1>
+      <form className="mt-7 space-y-5" onSubmit={submit}>
+        <Field label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        <Field label="Password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+        {error && <p role="alert" className="font-semibold text-alarm">{error}</p>}
+        <button className="btn btn-main w-full" disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</button>
+      </form>
+      <p className="mt-6">New to DayEnd? <Link className="font-semibold underline" to="/signup">Create an account</Link></p>
+    </main>
+  )
+}
