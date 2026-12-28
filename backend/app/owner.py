@@ -2,6 +2,7 @@
 import re
 from datetime import datetime, timedelta, timezone
 
+import psycopg
 from flask import Blueprint, abort, current_app, g, jsonify
 
 from . import validate
@@ -206,3 +207,53 @@ def set_active(item_id):
     if saved is None:
         abort(404, "We could not find this item.")
     return jsonify(saved)
+
+
+# ---------- Orders and pickup ----------
+
+SHOP_ORDER = """
+    select o.id, o.status, o.quantity, o.total_paise, o.collected_at,
+           l.title, l.is_veg, l.pickup_start, l.pickup_end,
+           split_part(c.full_name, ' ', 1) as customer_name
+    from orders o join listings l on l.id = o.listing_id
+    join shops s on s.id = l.shop_id join profiles c on c.id = o.customer_id
+    where s.owner_id = %s
+"""
+
+
+@owner.get("/orders")
+@role_required("owner")
+def list_orders():
+    """Paid orders to hand over, and the ones collected in the last day."""
+    return jsonify(db().all(
+        SHOP_ORDER + """ and (o.status = 'paid' or o.collected_at > now() - interval '1 day')
+                         order by o.status desc, l.pickup_end, o.created_at limit 200""",
+        [g.user_id],
+    ))
+
+
+@owner.post("/collect")
+@role_required("owner")
+def collect():
+    """Hand over an order. Accepts the full code from the QR, or its first 8 characters typed in."""
+    code = re.sub(r"[\s-]", "", validate.text(validate.body(), "code", "Pickup code", 8, 60)).lower()
+    if not re.fullmatch(r"[0-9a-f]{8}|[0-9a-f]{32}", code):
+        abort(400, "This is not a DayEnd pickup code.")
+    matches = db().all(
+        """select o.id, o.status, o.pickup_code from orders o
+           join listings l on l.id = o.listing_id join shops s on s.id = l.shop_id
+           where s.owner_id = %s and starts_with(replace(o.pickup_code::text, '-', ''), %s)
+             and o.status in ('paid', 'collected')""",
+        [g.user_id, code],
+    )
+    if not matches:
+        abort(404, "No paid order at your bakery has this code.")
+    if len(matches) > 1:
+        abort(409, "Two orders share this short code. Scan the QR code instead.")
+    if matches[0]["status"] == "collected":
+        abort(409, "This order was already collected.")
+    try:
+        db().one("select id from collect_order(%s, %s)", [g.user_id, matches[0]["pickup_code"]])
+    except psycopg.errors.RaiseException:  # another device scanned it a moment ago
+        abort(409, "This order was already collected.")
+    return jsonify(db().one(SHOP_ORDER + " and o.id = %s", [g.user_id, matches[0]["id"]]))

@@ -1,21 +1,6 @@
 """Browsing, reserving and cancelling."""
 import pytest
-from conftest import add
-
-
-@pytest.fixture
-def deal(db, baker, call):
-    db.execute("update shops set status = 'approved'")
-    return add(call, baker)["id"]
-
-
-@pytest.fixture
-def buyer(new_user):
-    return new_user()
-
-
-def reserve(call, who, deal, quantity=1):
-    return call(who, "POST", "/orders", {"listing_id": deal, "quantity": quantity})
+from conftest import reserve
 
 
 def left(client, deal):

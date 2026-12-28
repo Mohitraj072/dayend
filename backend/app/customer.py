@@ -23,9 +23,11 @@ ORDER = """
     select o.id, o.status, o.quantity, o.unit_price_paise, o.total_paise, o.created_at, o.collected_at,
            greatest(0, ceil(extract(epoch from o.expires_at - now())))::int as seconds_left,
            case when o.status in ('paid', 'collected') then o.pickup_code end as pickup_code,
+           p.status as payment_status,
            l.title, l.image_url, l.is_veg, l.pickup_start, l.pickup_end, l.best_before,
            s.name as shop_name, s.address as shop_address, s.latitude, s.longitude
     from orders o join listings l on l.id = o.listing_id join shops s on s.id = l.shop_id
+    left join payments p on p.order_id = o.id
     where o.customer_id = %s
 """
 

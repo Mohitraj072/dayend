@@ -11,7 +11,9 @@ from werkzeug.exceptions import HTTPException
 from .auth import TokenVerifier
 from .customer import customer
 from .db import Database
+from .gateway import choose_gateway
 from .owner import owner
+from .payments import payments
 from .routes import api
 
 
@@ -33,12 +35,15 @@ def create_app(verifier=None):
     app.extensions["db"] = Database(os.environ["DATABASE_URL"])
     app.extensions["verifier"] = verifier or TokenVerifier(app.config["SUPABASE_URL"])
 
+    app.extensions["gateway"] = choose_gateway(os.environ)
+
     # Only our own website may call this API from a browser.
     origin = os.environ.get("FRONTEND_ORIGIN", "http://localhost:5173")
     CORS(app, resources={r"/api/*": {"origins": [origin]}})
 
     app.register_blueprint(api, url_prefix="/api")
     app.register_blueprint(customer, url_prefix="/api")
+    app.register_blueprint(payments, url_prefix="/api")
     app.register_blueprint(owner, url_prefix="/api/shop")
 
     @app.errorhandler(HTTPException)

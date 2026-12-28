@@ -1,11 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { FoodPhoto } from '../../components/FoodPhoto'
 import { Loading } from '../../components/Loading'
 import { PriceTag } from '../../components/PriceTag'
 import { VegMark } from '../../components/VegMark'
 import { api, useApi } from '../../lib/api'
-import { pickupTime, type Item, type Shop } from '../../lib/shop'
+import { pickupTime, rupees, type Item, type Shop, type ShopOrder } from '../../lib/shop'
 import { ShopForm } from './ShopForm'
 
 const notices: Partial<Record<Shop['status'], [string, string]>> = {
@@ -65,6 +65,42 @@ function ItemRow({ item, onChange }: { item: Item; onChange: (item: Item) => voi
   )
 }
 
+function OrderList() {
+  const { data, error, reload } = useApi<ShopOrder[]>('/shop/orders')
+  useEffect(() => {
+    const timer = setInterval(reload, 20_000)
+    return () => clearInterval(timer)
+  }, [reload])
+
+  const ready = data?.filter((order) => order.status === 'paid') ?? []
+  const done = data?.filter((order) => order.status === 'collected') ?? []
+  return (
+    <section className="mt-10">
+      <h2 className="text-3xl">Orders to hand over</h2>
+      {!data ? (
+        <p className="mt-3" role={error ? 'alert' : 'status'}>{error || 'Loading…'}</p>
+      ) : ready.length === 0 ? (
+        <p className="mt-3">No orders waiting. Paid orders show up here.</p>
+      ) : (
+        <ul className="mt-3 divide-y-2 divide-box border-y-2 border-box">
+          {ready.map((order) => (
+            <li key={order.id} className="flex flex-wrap items-baseline justify-between gap-x-6 py-4">
+              <h3 className="min-w-0 break-words text-2xl">{order.quantity} × {order.title}</h3>
+              <p className="font-semibold">{order.customer_name || 'Customer'}, paid {rupees(order.total_paise)}</p>
+              <p className="w-full text-base text-plum-soft">Pickup: {pickupTime(order.pickup_start, order.pickup_end)}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+      {done.length > 0 && (
+        <p className="mt-3 text-base text-plum-soft">
+          Collected in the last 24 hours: {done.length}, worth {rupees(done.reduce((sum, order) => sum + order.total_paise, 0))}.
+        </p>
+      )}
+    </section>
+  )
+}
+
 export function ShopHome() {
   const shop = useApi<Shop | null>('/shop')
   const items = useApi<Item[]>(shop.data ? '/shop/items' : null)
@@ -98,7 +134,10 @@ export function ShopHome() {
           <h1 className="text-4xl break-words sm:text-5xl">{shop.data.name}</h1>
           <button className="mt-2 text-base font-semibold underline" onClick={() => setEditing(true)}>Edit bakery details</button>
         </div>
-        {shop.data.status !== 'suspended' && <Link className="btn btn-main" to="/shop/items/new">Add food</Link>}
+        <div className="flex flex-wrap gap-3">
+          <Link className="btn btn-plain" to="/shop/scan">Scan pickup code</Link>
+          {shop.data.status !== 'suspended' && <Link className="btn btn-main" to="/shop/items/new">Add food</Link>}
+        </div>
       </div>
 
       {notice && (
@@ -108,7 +147,9 @@ export function ShopHome() {
         </section>
       )}
 
-      <section className="mt-10">
+      <OrderList />
+
+      <section className="mt-12">
         <h2 className="text-3xl">Selling now</h2>
         {current.length === 0 ? (
           <p className="mt-3">Nothing listed. When you know what will be left tonight, press Add food.</p>

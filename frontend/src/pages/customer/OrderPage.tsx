@@ -1,3 +1,4 @@
+import { QRCodeSVG } from 'qrcode.react'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { FoodPhoto } from '../../components/FoodPhoto'
@@ -6,6 +7,7 @@ import { VegMark } from '../../components/VegMark'
 import { api, useApi } from '../../lib/api'
 import { dateAndTime, mapLink, pickupTime, rupees, type Order } from '../../lib/shop'
 import { STATUS } from './Orders'
+import { PayButton } from './PayButton'
 
 /** Counts down from the server's number, so a wrong clock on the phone does not matter. */
 function Countdown({ seconds, onEnd }: { seconds: number; onEnd: () => void }) {
@@ -34,6 +36,15 @@ export function OrderPage() {
   const { data: order, error, reload, setData } = useApi<Order>(`/orders/${encodeURIComponent(id!)}`)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
+
+  // While the code is on screen, notice when the bakery scans it.
+  const waiting = order?.status === 'paid'
+  useEffect(() => {
+    if (!waiting) return
+    const timer = setInterval(reload, 5_000)
+    return () => clearInterval(timer)
+  }, [waiting, reload])
+
   if (!order) return <Loading error={error} retry={reload} />
 
   async function cancel() {
@@ -57,14 +68,40 @@ export function OrderPage() {
         <section className="mt-5 rounded-lg bg-sticker px-5 py-5">
           <Countdown key={order.seconds_left} seconds={order.seconds_left} onEnd={reload} />
           <p>left to pay {rupees(order.total_paise)}. After that, the food goes back on sale.</p>
-          <p className="mt-2 text-base">Online payment is not connected yet.</p>
-          <button className="mt-3 min-h-11 font-semibold underline disabled:opacity-60" disabled={busy} onClick={cancel}>
-            {busy ? 'Cancelling…' : 'Cancel order'}
-          </button>
+          <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2">
+            <PayButton
+              order={order}
+              onPaid={setData}
+              onProblem={(message) => {
+                setProblem(message)
+                if (message) reload()
+              }}
+            />
+            <button className="min-h-11 font-semibold underline disabled:opacity-60" disabled={busy} onClick={cancel}>
+              {busy ? 'Cancelling…' : 'Cancel order'}
+            </button>
+          </div>
         </section>
       )}
+      {order.status === 'paid' && order.pickup_code && (
+        <section className="mt-5 flex flex-wrap items-center gap-x-8 gap-y-5 rounded-lg bg-box px-5 py-6">
+          <div className="rounded-lg bg-white p-4">
+            <QRCodeSVG value={order.pickup_code} size={200} fgColor="#3b1030" title="Pickup QR code" />
+          </div>
+          <div className="min-w-0 flex-1 basis-56">
+            <p>Show this at the bakery. If it does not scan, read out this code:</p>
+            <p className="mt-2 font-display text-4xl font-bold uppercase tracking-wide">
+              {order.pickup_code.slice(0, 4)} {order.pickup_code.slice(4, 8)}
+            </p>
+            <p className="mt-3 text-base">Share it only with the baker. Anyone who has it can collect your food.</p>
+          </div>
+        </section>
+      )}
+      {order.status === 'collected' && <p className="mt-4">Enjoy it. You kept good food out of the bin.</p>}
       {(order.status === 'expired' || order.status === 'cancelled') && (
-        <p className="mt-4">You were not charged. <Link className="font-semibold underline" to="/deals">See tonight's deals</Link></p>
+        <p className="mt-4">{order.payment_status === 'refund_due'
+          ? `Your payment arrived after the food went back on sale. ${rupees(order.total_paise)} is due back to you.`
+          : order.payment_status === 'refunded' ? 'Your payment was refunded.' : 'You were not charged.'} <Link className="font-semibold underline" to="/deals">See tonight's deals</Link></p>
       )}
       {problem && <p role="alert" className="mt-3 font-semibold text-alarm">{problem}</p>}
 

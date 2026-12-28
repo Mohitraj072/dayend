@@ -47,6 +47,7 @@ def db():
 def client(db, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", URL)
     monkeypatch.setenv("SUPABASE_URL", SUPABASE)
+    monkeypatch.delenv("RAZORPAY_KEY_ID", raising=False)
     verifier = TokenVerifier(SUPABASE)
     verifier.keys = FakeKeys()
     app = create_app(verifier)
@@ -95,3 +96,18 @@ def add(call, baker, **changes):
     response = call(baker, "POST", "/shop/items", item(**changes))
     assert response.status_code == 201, response.json
     return response.json
+
+
+@pytest.fixture
+def deal(db, baker, call):
+    db.execute("update shops set status = 'approved'")
+    return add(call, baker)["id"]
+
+
+@pytest.fixture
+def buyer(new_user):
+    return new_user(name="Ravi Kumar")
+
+
+def reserve(call, who, deal, quantity=1):
+    return call(who, "POST", "/orders", {"listing_id": deal, "quantity": quantity})

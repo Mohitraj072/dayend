@@ -42,7 +42,12 @@ export type Order = Place &
     collected_at: string | null
     seconds_left: number
     pickup_code: string | null
+    payment_status: 'created' | 'captured' | 'refund_due' | 'refunded' | null
   }
+
+/** What a bakery sees about an order. */
+export type ShopOrder = Pick<Order, 'id' | 'status' | 'quantity' | 'total_paise' | 'collected_at' | 'title' | 'is_veg'
+  | 'pickup_start' | 'pickup_end'> & { customer_name: string }
 
 /** 6000 becomes "₹60", and 1550 becomes "₹15.50". */
 export function rupees(paise: number) {
