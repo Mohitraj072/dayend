@@ -1,12 +1,13 @@
-import { useAuth, type Role } from '../auth/AuthProvider'
+import { useAuth } from '../auth/AuthProvider'
+
+type Role = 'customer' | 'admin'
 
 const text: Record<Role, { title: string; body: string }> = {
   customer: { title: 'No deals yet', body: 'When a bakery near you lists food, it will show up here.' },
-  owner: { title: 'Your shop is not set up yet', body: 'Soon you will add your bakery here and list what is left at closing.' },
   admin: { title: 'No bakeries waiting', body: 'New bakeries will appear here for you to approve.' },
 }
 
-/** First screen after login. Stages 3, 4 and 6 replace this with the real pages. */
+/** First screen after login. Stages 4 and 6 replace this with the real pages. */
 export function Home({ role }: { role: Role }) {
   const { state } = useAuth()
   if (state.status !== 'signedIn') return null

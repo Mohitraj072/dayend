@@ -20,3 +20,9 @@ class Database:
         self.pool.open()  # does nothing if already open
         with self.pool.connection() as conn:
             return conn.execute(sql, params).fetchone()
+
+    def all(self, sql, params=()):
+        """Run a query and return every row as a list of dictionaries."""
+        self.pool.open()
+        with self.pool.connection() as conn:
+            return conn.execute(sql, params).fetchall()

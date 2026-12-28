@@ -1,0 +1,3 @@
+# Same line endings on every computer; Windows .bat files need CRLF.
+* text=auto eol=lf
+*.bat text eol=crlf

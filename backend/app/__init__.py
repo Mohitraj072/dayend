@@ -1,26 +1,43 @@
 """Creates the DayEnd backend."""
 import os
+from datetime import datetime
 
 from flask import Flask, jsonify
+from flask.json.provider import DefaultJSONProvider
 from flask_cors import CORS
 from psycopg_pool import PoolTimeout
 from werkzeug.exceptions import HTTPException
 
 from .auth import TokenVerifier
 from .db import Database
+from .owner import owner
 from .routes import api
+
+
+class JSONProvider(DefaultJSONProvider):
+    """Send dates in the ISO format browsers understand best."""
+
+    @staticmethod
+    def default(value):
+        if isinstance(value, datetime):
+            return value.isoformat()
+        return DefaultJSONProvider.default(value)
 
 
 def create_app(verifier=None):
     app = Flask(__name__)
+    app.json = JSONProvider(app)
+    app.config["MAX_CONTENT_LENGTH"] = 64 * 1024  # requests are small; photos go to Storage
+    app.config["SUPABASE_URL"] = os.environ["SUPABASE_URL"].rstrip("/")
     app.extensions["db"] = Database(os.environ["DATABASE_URL"])
-    app.extensions["verifier"] = verifier or TokenVerifier(os.environ["SUPABASE_URL"])
+    app.extensions["verifier"] = verifier or TokenVerifier(app.config["SUPABASE_URL"])
 
     # Only our own website may call this API from a browser.
     origin = os.environ.get("FRONTEND_ORIGIN", "http://localhost:5173")
     CORS(app, resources={r"/api/*": {"origins": [origin]}})
 
     app.register_blueprint(api, url_prefix="/api")
+    app.register_blueprint(owner, url_prefix="/api/shop")
 
     @app.errorhandler(HTTPException)
     def http_error(error):

@@ -1,16 +1,17 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import { Choice } from '../components/Choice'
 import { Field } from '../components/Field'
 import { supabase } from '../lib/supabase'
 
 const roles = [
   { value: 'customer', title: 'I want to buy food', text: 'Find deals and pick them up' },
   { value: 'owner', title: 'I run a bakery', text: 'Sell what is left at closing' },
-]
+] as const
 
 export function SignUp() {
   const [params] = useSearchParams()
-  const [role, setRole] = useState(params.get('role') === 'owner' ? 'owner' : 'customer')
+  const [role, setRole] = useState<'customer' | 'owner'>(params.get('role') === 'owner' ? 'owner' : 'customer')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -54,24 +55,7 @@ export function SignUp() {
     <main className="mx-auto max-w-md px-5 py-12">
       <h1 className="text-4xl">Create your account</h1>
       <form className="mt-7 space-y-5" onSubmit={submit}>
-        <fieldset>
-          <legend className="font-semibold">What brings you here?</legend>
-          <div className="mt-2 grid gap-3 sm:grid-cols-2">
-            {roles.map((option) => (
-              <label
-                key={option.value}
-                className="cursor-pointer rounded-lg border-2 border-plum/30 p-3 leading-snug has-checked:border-plum has-checked:bg-box has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-plum"
-              >
-                <input
-                  type="radio" name="role" className="sr-only" value={option.value}
-                  checked={role === option.value} onChange={() => setRole(option.value)}
-                />
-                <span className="block font-semibold">{option.title}</span>
-                <span className="text-base">{option.text}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        <Choice name="role" legend="What brings you here?" options={[...roles]} value={role} onChange={setRole} />
         <Field label="Your name" autoComplete="name" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
         <Field label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         <Field label="Password" type="password" autoComplete="new-password" required minLength={8} hint="At least 8 characters"

@@ -1,4 +1,4 @@
-"""Tests for 001_schema.sql on an EMPTY, throwaway Postgres database.
+"""Tests for the database files on an EMPTY, throwaway Postgres database.
 
 WARNING: this wipes the database it uses. Never point it at Supabase.
 Set TEST_DATABASE_URL; the database name must end in _test.
@@ -20,7 +20,8 @@ def db():
         assert conn.info.dbname.endswith("_test"), "Refusing to wipe a non-test database"
         conn.execute("drop schema if exists auth cascade; drop schema public cascade; create schema public")
         conn.execute((HERE / "supabase_stub.sql").read_text())
-        conn.execute((HERE.parent / "001_schema.sql").read_text())
+        for file in sorted(HERE.parent.glob("0*.sql")):
+            conn.execute(file.read_text())
         yield conn
 
 
@@ -181,3 +182,19 @@ def test_unsafe_food_dates_rejected(db):
     _, item = listing(db)
     with pytest.raises(psycopg.errors.CheckViolation):
         db.execute("update listings set best_before = pickup_end - interval '1 minute' where id = %s", [item])
+
+
+def test_photo_upload_only_to_own_folder_and_only_by_owners(db):
+    owner, customer = user(db, "owner"), user(db)
+
+    def upload(who, folder):
+        db.execute("reset role")
+        db.execute("select set_config('test.user_id', %s, false)", [str(who)])
+        db.execute("set role authenticated")
+        db.execute("insert into storage.objects (bucket_id, name) values ('food-photos', %s)", [f"{folder}/a.jpg"])
+
+    upload(owner, owner)
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        upload(owner, customer)
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        upload(customer, customer)

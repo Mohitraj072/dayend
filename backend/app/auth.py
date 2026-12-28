@@ -45,3 +45,22 @@ def login_required(view):
         return view(*args, **kwargs)
 
     return wrapper
+
+
+def role_required(role):
+    """Allow the request only for one kind of user. The role is read from our database."""
+
+    def decorator(view):
+        @wraps(view)
+        @login_required
+        def wrapper(*args, **kwargs):
+            profile = current_app.extensions["db"].one(
+                "select role from profiles where id = %s", [g.user_id]
+            )
+            if profile is None or profile["role"] != role:
+                abort(403, "Your account cannot do this.")
+            return view(*args, **kwargs)
+
+        return wrapper
+
+    return decorator
