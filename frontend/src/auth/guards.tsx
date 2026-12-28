@@ -1,7 +1,10 @@
-import { Navigate, Outlet } from 'react-router'
+import { Navigate, Outlet, useLocation, useSearchParams } from 'react-router'
 import { useAuth, type Role } from './AuthProvider'
 
 export const HOME: Record<Role, string> = { customer: '/deals', owner: '/shop', admin: '/admin' }
+
+/** The login page, which brings the person back here afterwards. */
+export const loginLink = (path: string) => `/login?next=${encodeURIComponent(path)}`
 
 function Waiting() {
   const { state, retry, logOut } = useAuth()
@@ -26,7 +29,8 @@ function Waiting() {
  */
 export function RequireRole({ role }: { role: Role }) {
   const { state } = useAuth()
-  if (state.status === 'signedOut') return <Navigate to="/login" replace />
+  const { pathname } = useLocation()
+  if (state.status === 'signedOut') return <Navigate to={loginLink(pathname)} replace />
   if (state.status !== 'signedIn') return <Waiting />
   if (state.profile.role !== role) return <Navigate to={HOME[state.profile.role]} replace />
   return <Outlet />
@@ -35,7 +39,13 @@ export function RequireRole({ role }: { role: Role }) {
 /** Login and sign-up pages: people already logged in go to their own home. */
 export function GuestOnly() {
   const { state } = useAuth()
-  if (state.status === 'signedIn') return <Navigate to={HOME[state.profile.role]} replace />
+  const [params] = useSearchParams()
+  if (state.status === 'signedIn') {
+    const next = params.get('next')
+    // Only follow addresses inside DayEnd, never a link to another website.
+    const safe = next !== null && /^\/[a-z0-9]/i.test(next)
+    return <Navigate to={safe ? next : HOME[state.profile.role]} replace />
+  }
   if (state.status !== 'signedOut') return <Waiting />
   return <Outlet />
 }

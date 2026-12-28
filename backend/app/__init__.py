@@ -9,6 +9,7 @@ from psycopg_pool import PoolTimeout
 from werkzeug.exceptions import HTTPException
 
 from .auth import TokenVerifier
+from .customer import customer
 from .db import Database
 from .owner import owner
 from .routes import api
@@ -37,6 +38,7 @@ def create_app(verifier=None):
     CORS(app, resources={r"/api/*": {"origins": [origin]}})
 
     app.register_blueprint(api, url_prefix="/api")
+    app.register_blueprint(customer, url_prefix="/api")
     app.register_blueprint(owner, url_prefix="/api/shop")
 
     @app.errorhandler(HTTPException)

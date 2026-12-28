@@ -18,7 +18,7 @@ export function Landing() {
               Bakeries sell what is left at the end of the day for less. You pick it up, and it does not go in the bin.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link className="btn btn-main" to="/signup">Create an account</Link>
+              <Link className="btn btn-main" to="/deals">See tonight's deals</Link>
               <Link className="btn btn-plain" to="/signup?role=owner">I run a bakery</Link>
             </div>
           </div>

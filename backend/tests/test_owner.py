@@ -1,33 +1,6 @@
 """What bakery owners can and cannot do."""
-from datetime import datetime, timedelta, timezone
-
 import pytest
-from conftest import SUPABASE
-
-SHOP = {"name": "Iyengar Bakery", "address": "12 Main Road, Kumaraswamy Layout, Bengaluru",
-        "fssai_license": "12345678901234", "latitude": 12.9, "longitude": 77.56}
-
-
-def item(**changes):
-    now = datetime.now(timezone.utc).replace(microsecond=0)
-    return {"title": "Honey cake", "description": "", "is_veg": True, "image_url": None,
-            "original_price_paise": 50000, "sale_price_paise": 20000, "quantity_total": 5,
-            "pickup_start": now.isoformat(), "pickup_end": (now + timedelta(hours=3)).isoformat(),
-            "best_before": (now + timedelta(days=1)).isoformat(), **changes}
-
-
-@pytest.fixture
-def baker(new_user, call):
-    user = new_user("owner")
-    assert call(user, "PUT", "/shop", SHOP).status_code == 200
-    return user
-
-
-def add(call, baker, **changes):
-    response = call(baker, "POST", "/shop/items", item(**changes))
-    assert response.status_code == 201, response.json
-    return response.json
-
+from conftest import SHOP, SUPABASE, add, item
 
 def test_customers_cannot_use_owner_pages(new_user, call):
     customer = new_user("customer")

@@ -63,7 +63,7 @@ export function SignUp() {
         {error && <p role="alert" className="font-semibold text-alarm">{error}</p>}
         <button className="btn btn-main w-full" disabled={busy}>{busy ? 'Creating account…' : 'Create account'}</button>
       </form>
-      <p className="mt-6">Already have an account? <Link className="font-semibold underline" to="/login">Log in</Link></p>
+      <p className="mt-6">Already have an account? <Link className="font-semibold underline" to={params.get('next') ? `/login?next=${encodeURIComponent(params.get('next')!)}` : '/login'}>Log in</Link></p>
     </main>
   )
 }

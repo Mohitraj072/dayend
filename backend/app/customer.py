@@ -1,0 +1,113 @@
+"""Browsing deals (open to everyone) and ordering (customers only)."""
+from uuid import UUID
+
+import psycopg
+from flask import Blueprint, abort, current_app, g, jsonify
+
+from . import validate
+from .auth import role_required
+
+customer = Blueprint("customer", __name__)
+
+DEAL = """
+    select l.id, l.title, l.description, l.image_url, l.is_veg, l.original_price_paise,
+           l.sale_price_paise, l.quantity_left, l.pickup_start, l.pickup_end, l.best_before,
+           s.name as shop_name, s.address as shop_address, s.latitude, s.longitude,
+           (l.is_active and l.quantity_left > 0 and l.pickup_end > now()) as available
+    from listings l join shops s on s.id = l.shop_id
+    where s.status = 'approved'
+"""
+
+# The pickup code is the customer's proof of payment, so it stays hidden until they pay.
+ORDER = """
+    select o.id, o.status, o.quantity, o.unit_price_paise, o.total_paise, o.created_at, o.collected_at,
+           greatest(0, ceil(extract(epoch from o.expires_at - now())))::int as seconds_left,
+           case when o.status in ('paid', 'collected') then o.pickup_code end as pickup_code,
+           l.title, l.image_url, l.is_veg, l.pickup_start, l.pickup_end, l.best_before,
+           s.name as shop_name, s.address as shop_address, s.latitude, s.longitude
+    from orders o join listings l on l.id = o.listing_id join shops s on s.id = l.shop_id
+    where o.customer_id = %s
+"""
+
+PROBLEMS = {
+    "NOT_AVAILABLE": "Someone just took this, or there are fewer left than you chose.",
+    "TOO_MANY_UNPAID": "You already have 2 unpaid orders. Pay for or cancel one first.",
+    "INVALID_QUANTITY": "Choose a quantity from 1 to 10.",
+}
+
+
+def db():
+    return current_app.extensions["db"]
+
+
+def release_unpaid():
+    """Put food from expired orders back on sale. Called before stock or orders are shown."""
+    db().one("select expire_unpaid_orders()")
+
+
+# ---------- Deals ----------
+
+@customer.get("/deals")
+def list_deals():
+    release_unpaid()
+    return jsonify(db().all(
+        DEAL + """ and l.is_active and l.quantity_left > 0 and l.pickup_end > now()
+                   order by l.pickup_end, l.created_at limit 200"""))
+
+
+@customer.get("/deals/<uuid:deal_id>")
+def get_deal(deal_id):
+    release_unpaid()
+    deal = db().one(DEAL + " and l.id = %s", [deal_id])
+    if deal is None:
+        abort(404, "This deal is no longer on DayEnd.")
+    return jsonify(deal)
+
+
+# ---------- Orders ----------
+
+def find_order(order_id):
+    order = db().one(ORDER + " and o.id = %s", [g.user_id, order_id])
+    if order is None:
+        abort(404, "We could not find this order.")
+    return order
+
+
+@customer.post("/orders")
+@role_required("customer")
+def reserve():
+    data = validate.body()
+    quantity = validate.whole_number(data, "quantity", "Quantity", 1, 10)
+    try:
+        listing_id = UUID(data.get("listing_id"))
+    except (TypeError, ValueError, AttributeError):
+        abort(400, "The request was not valid.")
+    release_unpaid()
+    try:
+        order = db().one("select id from reserve_listing(%s, %s, %s)", [g.user_id, listing_id, quantity])
+    except psycopg.errors.RaiseException as error:
+        abort(409, PROBLEMS[error.diag.message_primary])
+    return jsonify(find_order(order["id"])), 201
+
+
+@customer.get("/orders")
+@role_required("customer")
+def list_orders():
+    release_unpaid()
+    return jsonify(db().all(ORDER + " order by o.created_at desc limit 100", [g.user_id]))
+
+
+@customer.get("/orders/<uuid:order_id>")
+@role_required("customer")
+def get_order(order_id):
+    release_unpaid()
+    return jsonify(find_order(order_id))
+
+
+@customer.post("/orders/<uuid:order_id>/cancel")
+@role_required("customer")
+def cancel(order_id):
+    find_order(order_id)  # stops with 404 if it is not theirs
+    if not db().one("select cancel_order(%s, %s) as ok", [g.user_id, order_id])["ok"]:
+        abort(409, "This order can no longer be cancelled.")
+    return jsonify(find_order(order_id))

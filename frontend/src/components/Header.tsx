@@ -14,7 +14,13 @@ export function Header() {
         >
           DayEnd
         </Link>
-        <nav className="flex items-center gap-5 text-base font-semibold">
+        <nav className="flex items-center gap-4 whitespace-nowrap text-base sm:gap-6 font-semibold">
+          {(state.status === 'signedOut' || (signedIn && state.profile.role === 'customer')) && (
+            <Link className="py-2 hover:underline focus-visible:outline-white" to="/deals">Deals</Link>
+          )}
+          {signedIn && state.profile.role === 'customer' && (
+            <Link className="py-2 hover:underline focus-visible:outline-white" to="/orders">My orders</Link>
+          )}
           {signedIn && (
             <button className="min-h-11 hover:underline focus-visible:outline-white" onClick={logOut}>
               Log out

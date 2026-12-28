@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { Field } from '../components/Field'
 import { supabase } from '../lib/supabase'
 
 export function Login() {
+  const { search } = useLocation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -34,7 +35,7 @@ export function Login() {
         {error && <p role="alert" className="font-semibold text-alarm">{error}</p>}
         <button className="btn btn-main w-full" disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</button>
       </form>
-      <p className="mt-6">New to DayEnd? <Link className="font-semibold underline" to="/signup">Create an account</Link></p>
+      <p className="mt-6">New to DayEnd? <Link className="font-semibold underline" to={`/signup${search}`}>Create an account</Link></p>
     </main>
   )
 }

@@ -3,7 +3,11 @@ import { Link, Route, Routes } from 'react-router'
 import { GuestOnly, RequireRole } from './auth/guards'
 import { Header } from './components/Header'
 import { Loading } from './components/Loading'
-import { Home } from './pages/Home'
+import { AdminHome } from './pages/AdminHome'
+import { DealPage } from './pages/customer/DealPage'
+import { Deals } from './pages/customer/Deals'
+import { OrderPage } from './pages/customer/OrderPage'
+import { Orders } from './pages/customer/Orders'
 import { Landing } from './pages/Landing'
 import { Login } from './pages/Login'
 import { SignUp } from './pages/SignUp'
@@ -28,12 +32,15 @@ export function App() {
       <Suspense fallback={<Loading error="" retry={() => {}} />}>
         <Routes>
           <Route path="/" element={<Landing />} />
+          <Route path="/deals" element={<Deals />} />
+          <Route path="/deals/:id" element={<DealPage />} />
           <Route element={<GuestOnly />}>
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<SignUp />} />
           </Route>
           <Route element={<RequireRole role="customer" />}>
-            <Route path="/deals" element={<Home role="customer" />} />
+            <Route path="/orders" element={<Orders />} />
+            <Route path="/orders/:id" element={<OrderPage />} />
           </Route>
           <Route element={<RequireRole role="owner" />}>
             <Route path="/shop" element={<ShopHome />} />
@@ -41,7 +48,7 @@ export function App() {
             <Route path="/shop/items/:id" element={<ItemForm />} />
           </Route>
           <Route element={<RequireRole role="admin" />}>
-            <Route path="/admin" element={<Home role="admin" />} />
+            <Route path="/admin" element={<AdminHome />} />
           </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>

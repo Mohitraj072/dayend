@@ -173,7 +173,8 @@ def test_browser_has_no_direct_access(db, role):
             db.execute(f"select * from {table}")
     for call in ["expire_unpaid_orders()", "confirm_payment('a', 'b', 1)",
                  "reserve_listing(gen_random_uuid(), gen_random_uuid(), 1)",
-                 "collect_order(gen_random_uuid(), gen_random_uuid())"]:
+                 "collect_order(gen_random_uuid(), gen_random_uuid())",
+                 "cancel_order(gen_random_uuid(), gen_random_uuid())"]:
         with pytest.raises(psycopg.errors.InsufficientPrivilege):
             db.execute(f"select {call}")
 
@@ -198,3 +199,31 @@ def test_photo_upload_only_to_own_folder_and_only_by_owners(db):
         upload(owner, customer)
     with pytest.raises(psycopg.errors.InsufficientPrivilege):
         upload(customer, customer)
+
+
+def test_one_customer_cannot_beat_the_unpaid_limit(db):
+    _, item = listing(db, qty=20)
+    customer = user(db)
+
+    def attempt(_):
+        with psycopg.connect(URL, autocommit=True) as conn:
+            try:
+                reserve(conn, customer, item)
+                return True
+            except psycopg.errors.RaiseException as error:
+                assert "TOO_MANY_UNPAID" in str(error)
+                return False
+
+    with ThreadPoolExecutor(10) as pool:
+        assert list(pool.map(attempt, range(10))).count(True) == 2
+    assert left(db, item) == 18
+
+
+def test_payment_after_cancelling_is_marked_for_refund(db):
+    _, item = listing(db)
+    customer = user(db)
+    order = reserve(db, customer, item)
+    add_payment(db, order[0])
+    assert db.execute("select cancel_order(%s, %s)", [customer, order[0]]).fetchone()[0] is True
+    assert confirm(db) == "refund_due"
+    assert left(db, item) == 5
