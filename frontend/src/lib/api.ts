@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './supabase'
 
-const BASE = import.meta.env.VITE_API_URL ?? ''
+const BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '')
 
 /** Call our Flask API with the login token attached. */
 export async function api<T>(path: string, method = 'GET', data?: unknown): Promise<T> {

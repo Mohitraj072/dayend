@@ -1,0 +1,13 @@
+{
+  "name": "DayEnd",
+  "short_name": "DayEnd",
+  "description": "Buy unsold bakery food at a lower price and pick it up before closing.",
+  "start_url": "/deals",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#3b1030",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

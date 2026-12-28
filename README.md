@@ -1,0 +1,72 @@
+# DayEnd
+
+Bakeries throw away good food at closing time. DayEnd lets them sell it for less, and customers collect it before the shutter comes down.
+
+A full-stack student project: React and TypeScript, Flask, and PostgreSQL.
+
+## What it does
+
+**Customers** browse tonight's deals without an account, filter by veg and price, reserve food for 10 minutes, pay, and collect with a QR code.
+
+**Bakeries** list leftover food with a photo and pickup time, see paid orders, and scan the customer's code to hand the food over.
+
+**Admins** approve or suspend bakeries, send refunds, and see how much food was saved.
+
+> Payments run in **demo mode**: no money moves. The code also has a Razorpay test-mode integration, which has not been run with real Razorpay keys.
+
+## How it is built
+
+```mermaid
+flowchart LR
+  B[Browser<br/>React + TypeScript] -->|login| S[Supabase Auth]
+  B -->|photo upload| P[Supabase Storage]
+  B -->|requests with a signed token| F[Flask API]
+  F -->|checks the token's signature| S
+  F --> D[(PostgreSQL)]
+```
+
+| Part | Technology |
+|---|---|
+| Frontend | React, TypeScript, Vite, Tailwind CSS |
+| Backend | Flask, psycopg |
+| Database, login, photos | Supabase (PostgreSQL) |
+| Tests | pytest, Vitest, GitHub Actions |
+
+## Problems it solves
+
+- **Two people want the last cake.** Checking and reducing the stock is one SQL `UPDATE`. A test sends 20 buyers at the same moment and exactly one succeeds.
+- **Someone reserves and disappears.** Unpaid orders expire after 10 minutes and the food goes back on sale. Each customer can hold two unpaid orders at most.
+- **A browser claims "I paid".** The server believes only a valid HMAC signature. Repeated messages change nothing, and late payments are marked for a refund.
+- **Someone changes an ID in the address.** Every query is limited to the logged-in person's own shop or orders, and roles come from the database, never from the browser.
+- **A direct attack on the database.** Row Level Security is on for every table, with no public access. Only the Flask API can read or write.
+- **A bakery edits its details during review.** Approval works only on the exact details the admin saw.
+- **Privacy.** Distance is calculated in the browser, so a customer's location is never sent to the server. Photos are redrawn before upload, which removes hidden GPS data.
+
+## Run it on Windows
+
+You need Python 3.14, Node.js 24 and a free [Supabase](https://supabase.com) project.
+
+1. Paste `database/001_schema.sql` into the Supabase SQL Editor and run it.
+2. Run `setup.bat`. It installs everything and asks for your Supabase details, which stay on your computer.
+3. Run `update.bat` to apply the newer database files.
+4. Run `start.bat` and open http://localhost:5173.
+
+## Run the tests
+
+The backend tests **erase** the database they use, so they refuse any database whose name does not end in `_test`.
+
+```
+set TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/dayend_test
+python -m pytest database/tests backend/tests
+
+cd frontend
+npm test
+```
+
+## Known limits
+
+- Online payment is a demo.
+- Email addresses are not confirmed yet, because that needs a separate email service.
+- The free server sleeps when nobody visits, so the first page can take about a minute.
+
+Built by [Mohit Raj](https://github.com/Mohitraj072) with the help of Claude, an AI assistant.

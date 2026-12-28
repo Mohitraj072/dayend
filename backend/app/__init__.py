@@ -38,7 +38,7 @@ def create_app(verifier=None):
     app.extensions["gateway"] = choose_gateway(os.environ)
 
     # Only our own website may call this API from a browser.
-    origin = os.environ.get("FRONTEND_ORIGIN", "http://localhost:5173")
+    origin = os.environ.get("FRONTEND_ORIGIN", "http://localhost:5173").rstrip("/")
     CORS(app, resources={r"/api/*": {"origins": [origin]}})
 
     app.register_blueprint(api, url_prefix="/api")

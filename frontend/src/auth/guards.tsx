@@ -1,4 +1,5 @@
 import { Navigate, Outlet, useLocation, useSearchParams } from 'react-router'
+import { Loading } from '../components/Loading'
 import { useAuth, type Role } from './AuthProvider'
 
 export const HOME: Record<Role, string> = { customer: '/deals', owner: '/shop', admin: '/admin' }
@@ -20,7 +21,7 @@ function Waiting() {
       </main>
     )
   }
-  return <main className="px-5 py-20 text-center" role="status">Opening DayEnd…</main>
+  return <Loading error="" retry={retry} />
 }
 
 /**
