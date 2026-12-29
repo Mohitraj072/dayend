@@ -52,7 +52,7 @@ function Camera({ onCode, onError }: { onCode: (text: string) => void; onError: 
     }
   }, [onCode, onError])
 
-  return <video ref={video} muted playsInline aria-label="Camera view" className="aspect-square w-full rounded-lg bg-plum object-cover" />
+  return <video ref={video} muted playsInline aria-label="Camera view" className="aspect-square w-full rounded-3xl bg-plum object-cover" />
 }
 
 export function Scan() {
@@ -84,8 +84,8 @@ export function Scan() {
     return (
       <main className="mx-auto max-w-md px-5 py-12" role="status">
         <h1 className="text-4xl">Hand over the food</h1>
-        <div className="mt-6 rounded-lg bg-leaf px-6 py-7 text-white">
-          <p className="font-display text-3xl font-bold leading-tight">{done.quantity} × {done.title}</p>
+        <div className="mt-6 rounded-3xl bg-leaf px-6 py-7 text-white">
+          <p className="text-3xl font-bold leading-tight">{done.quantity} × {done.title}</p>
           <p className="mt-2 text-xl">For {done.customer_name || 'the customer'}. Already paid.</p>
         </div>
         <div className="mt-6 flex flex-wrap gap-3">
@@ -98,7 +98,7 @@ export function Scan() {
 
   return (
     <main className="mx-auto max-w-md px-5 py-10">
-      <Link className="font-semibold underline" to="/shop">My bakery</Link>
+      <Link className="link" to="/shop">My bakery</Link>
       <h1 className="mt-4 text-4xl">Scan pickup code</h1>
       <div className="mt-6">
         {camera ? (
@@ -113,7 +113,7 @@ export function Scan() {
         )}
       </div>
       {error && <p role="alert" className="mt-4 rounded-lg border-2 border-alarm px-4 py-3 font-semibold text-alarm">{error}</p>}
-      <form className="mt-8 space-y-4 border-t-2 border-box pt-6" onSubmit={(e: FormEvent) => { e.preventDefault(); void collect(code) }}>
+      <form className="mt-8 space-y-4 border-t border-line pt-6" onSubmit={(e: FormEvent) => { e.preventDefault(); void collect(code) }}>
         <Field label="Or type the code" placeholder="A1B2 C3D4" autoComplete="off" autoCapitalize="characters" spellCheck={false}
           required maxLength={40} value={code} onChange={(e) => setCode(e.target.value)} />
         <button className="btn btn-plain" disabled={busy}>Check code</button>

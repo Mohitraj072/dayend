@@ -1,38 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router'
-import { FoodPhoto } from '../../components/FoodPhoto'
-import { Loading } from '../../components/Loading'
-import { PriceTag } from '../../components/PriceTag'
-import { VegMark } from '../../components/VegMark'
+import { DealTile, DealTileSkeleton } from '../../components/DealTile'
+import { Loading, Waking } from '../../components/Loading'
 import { useApi } from '../../lib/api'
-import { distanceKm, pickupTime, type Deal, type Point } from '../../lib/shop'
+import { distanceKm, type Deal, type Point } from '../../lib/shop'
 
 function howFar(deal: Deal, me: Point | null) {
   if (!me || deal.latitude === null || deal.longitude === null) return null
   return distanceKm(me, { latitude: deal.latitude, longitude: deal.longitude })
-}
-
-function DealTile({ deal, km }: { deal: Deal; km: number | null }) {
-  return (
-    <li>
-      <Link to={`/deals/${deal.id}`} className="group block">
-        <div className="relative">
-          <FoodPhoto url={deal.image_url} className="aspect-[4/3] w-full rounded-lg" />
-          {deal.is_sample && <span className="absolute left-3 top-3 rounded bg-white px-2 text-base font-semibold">Sample</span>}
-        </div>
-        <h2 className="mt-3 flex items-start gap-2 text-2xl">
-          <VegMark veg={deal.is_veg} />
-          <span className="min-w-0 break-words group-hover:underline">{deal.title}</span>
-        </h2>
-        <div className="mt-1"><PriceTag sale={deal.sale_price_paise} original={deal.original_price_paise} /></div>
-        <p className="mt-2 font-semibold">
-          {deal.shop_name}{km !== null && `, ${km < 1 ? 'under 1' : km.toFixed(1)} km away`}
-        </p>
-        <p className="text-base text-plum-soft">Pickup: {pickupTime(deal.pickup_start, deal.pickup_end)}</p>
-        {deal.quantity_left <= 3 && <p className="text-base font-semibold text-alarm">Only {deal.quantity_left} left</p>}
-      </Link>
-    </li>
-  )
 }
 
 export function Deals() {
@@ -67,7 +41,18 @@ export function Deals() {
     )
   }
 
-  if (data === undefined) return <Loading error={error} retry={reload} />
+  if (data === undefined && error) return <Loading error={error} retry={reload} />
+  if (data === undefined) {
+    return (
+      <main className="mx-auto w-full max-w-7xl px-5 py-10 md:py-14">
+        <h1 className="text-5xl sm:text-7xl">Tonight's deals</h1>
+        <Waking />
+        <ul className="mt-10 grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+          {[0, 1, 2, 3, 4, 5].map((i) => <DealTileSkeleton key={i} />)}
+        </ul>
+      </main>
+    )
+  }
 
   const shown = data
     .filter((deal) => (!vegOnly || deal.is_veg) && (!maxPrice || deal.sale_price_paise <= Number(maxPrice) * 100))
@@ -76,18 +61,18 @@ export function Deals() {
   if (me) shown.sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity) || 0)
 
   return (
-    <main className="mx-auto max-w-6xl px-5 py-10">
-      <h1 className="text-4xl sm:text-5xl">Tonight's deals</h1>
+    <main className="mx-auto w-full max-w-7xl px-5 py-10 md:py-14">
+      <h1 className="text-5xl sm:text-7xl">Tonight's deals</h1>
 
       {data.length > 0 && (
-        <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
-          <label className="flex min-h-11 items-center gap-2 font-semibold">
-            <input type="checkbox" className="size-5 accent-plum" checked={vegOnly} onChange={(e) => setVegOnly(e.target.checked)} />
+        <div className="mt-8 flex flex-wrap items-center gap-3">
+          <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-5 font-semibold shadow-[inset_0_0_0_1.5px_var(--color-line)] transition-colors has-checked:bg-plum has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-plum">
+            <input type="checkbox" className="sr-only" checked={vegOnly} onChange={(e) => setVegOnly(e.target.checked)} />
             Veg only
           </label>
-          <label className="flex items-center gap-2 font-semibold">
+          <label className="flex min-h-11 items-center gap-1 rounded-full pl-5 pr-3 font-semibold shadow-[inset_0_0_0_1.5px_var(--color-line)]">
             Price
-            <select className="min-h-11 rounded-lg border-2 border-plum/60 bg-white px-2" value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)}>
+            <select className="min-h-9 cursor-pointer rounded-full bg-transparent px-1 font-semibold" value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)}>
               <option value="">Any</option>
               <option value="50">Up to ₹50</option>
               <option value="100">Up to ₹100</option>
@@ -95,9 +80,9 @@ export function Deals() {
             </select>
           </label>
           {me ? (
-            <p>Nearest first</p>
+            <p className="grid min-h-11 place-items-center rounded-full bg-plum px-5 font-semibold text-white">Nearest first</p>
           ) : (
-            <button className="min-h-11 font-semibold underline" onClick={findMe} disabled={locating}>
+            <button className="min-h-11 rounded-full px-5 font-semibold shadow-[inset_0_0_0_1.5px_var(--color-line)] hover:bg-mist" onClick={findMe} disabled={locating}>
               {locating ? 'Finding you…' : 'Show nearest first'}
             </button>
           )}
@@ -106,18 +91,18 @@ export function Deals() {
       {locationError && <p role="alert" className="mt-2 font-semibold text-alarm">{locationError}</p>}
 
       {shown.some(({ deal }) => deal.is_sample) && (
-        <p className="mt-5 max-w-2xl">
+        <p className="mt-5 max-w-2xl text-plum-soft">
           Food marked Sample comes from invented bakeries, so you can try DayEnd at any time. Please don't travel to collect it.
         </p>
       )}
 
       {shown.length > 0 ? (
-        <ul className="mt-8 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-          {shown.map(({ deal, km }) => <DealTile key={deal.id} deal={deal} km={km} />)}
+        <ul className="mt-10 grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+          {shown.map(({ deal, km }) => <DealTile key={deal.id} deal={deal} km={km} heading="h2" />)}
         </ul>
       ) : (
-        <section className="mt-8 rounded-lg bg-box-light px-6 py-10">
-          <h2 className="text-2xl">{data.length ? 'No deals match' : 'No deals right now'}</h2>
+        <section className="mt-10 rounded-3xl bg-mist px-8 py-14">
+          <h2 className="text-3xl">{data.length ? 'No deals match' : 'No deals right now'}</h2>
           <p className="mt-2">
             {data.length
               ? 'Change the price or turn off Veg only to see more.'

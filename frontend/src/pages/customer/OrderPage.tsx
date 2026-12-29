@@ -25,9 +25,16 @@ function Countdown({ seconds, onEnd }: { seconds: number; onEnd: () => void }) {
     return () => clearInterval(timer)
   }, [seconds, onEnd])
   return (
-    <span role="timer" className="font-display text-4xl font-bold tabular-nums">
-      {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
-    </span>
+    <div className="relative grid size-32 shrink-0 place-items-center">
+      <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" aria-hidden="true">
+        <circle cx="50" cy="50" r="46" fill="none" stroke="var(--color-line)" strokeWidth="4" />
+        <circle cx="50" cy="50" r="46" fill="none" stroke="var(--color-plum)" strokeWidth="4" strokeLinecap="round"
+          pathLength={1} strokeDasharray={1} strokeDashoffset={1 - left / 600} className="transition-[stroke-dashoffset] duration-500 ease-linear" />
+      </svg>
+      <span role="timer" className="text-4xl font-semibold tabular-nums">
+        {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
+      </span>
+    </div>
   )
 }
 
@@ -72,14 +79,21 @@ export function OrderPage() {
   }
 
   return (
-    <main className="mx-auto max-w-2xl px-5 py-10">
-      <Link className="font-semibold underline" to="/orders">My orders</Link>
-      <h1 className="mt-4 text-4xl">{STATUS[order.status]}</h1>
+    <main className="mx-auto w-full max-w-3xl px-5 py-8 md:py-12">
+      <Link className="link" to="/orders" viewTransition>My orders</Link>
+      {order.status === 'collected' && (
+        <svg viewBox="0 0 100 100" className="tick mt-8 size-24" aria-hidden="true">
+          <circle cx="50" cy="50" r="46" fill="none" stroke="var(--color-leaf)" strokeWidth="6" pathLength={1} />
+          <path d="M30 52l14 14 27-31" fill="none" stroke="var(--color-leaf)" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" pathLength={1} />
+        </svg>
+      )}
+      <h1 className="mt-5 text-5xl sm:text-6xl">{STATUS[order.status]}</h1>
 
       {order.status === 'reserved' && (
-        <section className="mt-5 rounded-lg bg-sticker px-5 py-5">
+        <section className="mt-8 flex flex-wrap items-center gap-8 rounded-3xl bg-mist p-6 sm:p-8">
           <Countdown key={order.seconds_left} seconds={order.seconds_left} onEnd={reload} />
-          <p>left to pay {rupees(order.total_paise)}. After that, the food goes back on sale.</p>
+          <div className="min-w-0 flex-1 basis-64">
+          <p className="text-lg">Pay {rupees(order.total_paise)} before the time runs out. After that, the food goes back on sale.</p>
           <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2">
             <PayButton
               order={order}
@@ -89,20 +103,21 @@ export function OrderPage() {
                 if (message) reload()
               }}
             />
-            <button className="min-h-11 font-semibold underline disabled:opacity-60" disabled={busy} onClick={cancel}>
+            <button className="min-h-11 link disabled:opacity-60" disabled={busy} onClick={cancel}>
               {busy ? 'Cancelling…' : 'Cancel order'}
             </button>
+          </div>
           </div>
         </section>
       )}
       {order.status === 'paid' && order.pickup_code && (
-        <section className="mt-5 flex flex-wrap items-center gap-x-8 gap-y-5 rounded-lg bg-box px-5 py-6">
-          <div className="rounded-lg bg-white p-4">
-            <QRCodeSVG value={order.pickup_code} size={200} fgColor="#3b1030" title="Pickup QR code" />
+        <section className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-6 rounded-3xl bg-mist p-6 sm:p-8">
+          <div className="rounded-2xl bg-white p-4">
+            <QRCodeSVG value={order.pickup_code} size={200} fgColor="#2b0f23" title="Pickup QR code" />
           </div>
           <div className="min-w-0 flex-1 basis-56">
             <p>Show this at the bakery. If it does not scan, read out this code:</p>
-            <p className="mt-2 font-display text-4xl font-bold uppercase tracking-wide">
+            <p className="mt-2 text-5xl font-semibold uppercase tabular-nums">
               {order.pickup_code.slice(0, 4)} {order.pickup_code.slice(4, 8)}
             </p>
             <p className="mt-3 text-base">Share it only with the baker. Anyone who has it can collect your food.</p>
@@ -110,7 +125,7 @@ export function OrderPage() {
         </section>
       )}
       {order.status === 'paid' && order.is_sample && (
-        <section className="mt-4 rounded-lg bg-sticker px-5 py-5">
+        <section className="mt-4 rounded-3xl bg-note p-6 sm:p-8">
           <h2 className="text-2xl">Play the baker</h2>
           <p className="mt-1">This bakery is invented, so nobody is there to scan your code. Press the button to do it yourself.</p>
           <button className="btn btn-main mt-3" disabled={busy} onClick={playBaker}>{busy ? 'Scanning…' : 'Scan my code'}</button>
@@ -120,12 +135,12 @@ export function OrderPage() {
       {(order.status === 'expired' || order.status === 'cancelled') && (
         <p className="mt-4">{order.payment_status === 'refund_due'
           ? `Your payment arrived after the food went back on sale. ${rupees(order.total_paise)} is due back to you.`
-          : order.payment_status === 'refunded' ? 'Your payment was refunded.' : 'You were not charged.'} <Link className="font-semibold underline" to="/deals">See tonight's deals</Link></p>
+          : order.payment_status === 'refunded' ? 'Your payment was refunded.' : 'You were not charged.'} <Link className="link" to="/deals">See tonight's deals</Link></p>
       )}
       {problem && <p role="alert" className="mt-3 font-semibold text-alarm">{problem}</p>}
 
-      <section className="mt-8 grid grid-cols-[6rem_1fr] gap-5 border-t-2 border-box pt-6 sm:grid-cols-[9rem_1fr]">
-        <FoodPhoto url={order.image_url} className="aspect-square w-full rounded-lg" />
+      <section className="mt-8 grid grid-cols-[6rem_1fr] gap-5 border-t border-line pt-8 sm:grid-cols-[9rem_1fr]">
+        <FoodPhoto url={order.image_url} className="aspect-square w-full rounded-2xl" />
         <div className="min-w-0">
           <h2 className="flex items-start gap-2 text-2xl"><VegMark veg={order.is_veg} /><span className="min-w-0 break-words">{order.title}</span></h2>
           <p>{order.quantity} × {rupees(order.unit_price_paise)} = <strong className="font-semibold">{rupees(order.total_paise)}</strong></p>
@@ -134,7 +149,7 @@ export function OrderPage() {
           <p className="mt-3 font-semibold">{order.shop_name}</p>
           <p>{order.shop_address}</p>
           {!order.is_sample && (
-            <a className="font-semibold underline" href={mapLink(order)} target="_blank" rel="noreferrer">Open in Google Maps</a>
+            <a className="link" href={mapLink(order)} target="_blank" rel="noreferrer">Open in Google Maps</a>
           )}
         </div>
       </section>

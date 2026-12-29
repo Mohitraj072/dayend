@@ -114,7 +114,7 @@ def read_item():
         abort(400, "The food must be good to eat until pickup ends. Check the best before time.")
 
     # Our own drawings are used by demo bakeries. Everyone else uploads a photo.
-    drawing = isinstance(item["image_url"], str) and re.fullmatch(r"/samples/[a-z-]+\.svg", item["image_url"])
+    drawing = isinstance(item["image_url"], str) and re.fullmatch(r"/samples/[a-z-]+\.webp", item["image_url"])
     if item["image_url"] is not None and not drawing:
         folder = f"{current_app.config['SUPABASE_URL']}/storage/v1/object/public/food-photos/{g.user_id}/"
         if not (isinstance(item["image_url"], str)

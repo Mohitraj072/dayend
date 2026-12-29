@@ -55,7 +55,7 @@ export function ShopForm({ shop, onSaved, onCancel }: Props) {
   }
 
   return (
-    <main className="mx-auto max-w-xl px-5 py-12">
+    <main className="mx-auto w-full max-w-2xl px-5 py-10 md:py-14">
       <h1 className="text-4xl">{shop ? 'Edit your bakery' : 'Set up your bakery'}</h1>
       <p className="mt-3">
         {shop?.status === 'approved'

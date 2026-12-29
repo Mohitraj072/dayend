@@ -3,7 +3,7 @@ import { useId, type InputHTMLAttributes, type TextareaHTMLAttributes } from 're
 type Extra = { label: string; hint?: string }
 
 const box =
-  'mt-1 block min-h-12 w-full rounded-lg border-2 border-plum/60 bg-white px-3 focus:border-plum disabled:border-plum/20 disabled:bg-box-light'
+  'mt-1.5 block min-h-13 w-full rounded-2xl border border-plum/45 bg-white px-4 transition-colors hover:border-plum focus:border-plum disabled:border-line disabled:bg-mist'
 
 function Wrap({ id, label, hint, children }: Extra & { id: string; children: React.ReactNode }) {
   return (
@@ -28,7 +28,7 @@ export function TextArea({ label, hint, ...input }: TextareaHTMLAttributes<HTMLT
   const id = useId()
   return (
     <Wrap id={id} label={label} hint={hint}>
-      <textarea id={id} rows={3} aria-describedby={hint ? `${id}-hint` : undefined} className={`${box} py-2`} {...input} />
+      <textarea id={id} rows={3} aria-describedby={hint ? `${id}-hint` : undefined} className={`${box} py-3`} {...input} />
     </Wrap>
   )
 }

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Choice } from '../components/Choice'
 import { Field } from '../components/Field'
+import { FormPage } from '../components/FormPage'
 import { supabase } from '../lib/supabase'
 
 const roles = [
@@ -52,8 +53,8 @@ export function SignUp() {
   }
 
   return (
-    <main className="mx-auto max-w-md px-5 py-12">
-      <h1 className="text-4xl">Create your account</h1>
+    <FormPage>
+      <h1 className="text-5xl sm:text-6xl">Create your account</h1>
       <form className="mt-7 space-y-5" onSubmit={submit}>
         <Choice name="role" legend="What brings you here?" options={[...roles]} value={role} onChange={setRole} />
         <Field label="Your name" autoComplete="name" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
@@ -63,7 +64,7 @@ export function SignUp() {
         {error && <p role="alert" className="font-semibold text-alarm">{error}</p>}
         <button className="btn btn-main w-full" disabled={busy}>{busy ? 'Creating account…' : 'Create account'}</button>
       </form>
-      <p className="mt-6">Already have an account? <Link className="font-semibold underline" to={params.get('next') ? `/login?next=${encodeURIComponent(params.get('next')!)}` : '/login'}>Log in</Link></p>
-    </main>
+      <p className="mt-6">Already have an account? <Link className="link" to={params.get('next') ? `/login?next=${encodeURIComponent(params.get('next')!)}` : '/login'}>Log in</Link></p>
+    </FormPage>
   )
 }

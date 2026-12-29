@@ -34,7 +34,7 @@ export async function openRazorpay(keyId: string, orderId: string, amountPaise: 
       currency: 'INR',
       name: 'DayEnd',
       description: title,
-      theme: { color: '#3b1030' },
+      theme: { color: '#2b0f23' },
       handler: (result: Result) => resolve(result),
       modal: { ondismiss: () => resolve(null) },
     }).open()

@@ -1,29 +1,31 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/baloo-2';
-@import '@fontsource/mukta/latin-400.css';
-@import '@fontsource/mukta/latin-600.css';
+@import '@fontsource-variable/anek-latin/standard.css';
 
-/* Colours come from an Indian bakery: pink cake box, plum jam, yellow price sticker. */
+/* White space and large food. Plum ink for reading; yellow only ever means a price. */
 @theme {
-  --color-box: #ffc7d5;
-  --color-box-light: #fff0f4;
-  --color-plum: #3b1030;
-  --color-plum-soft: #75485f;
-  --color-sticker: #ffce38;
-  --color-leaf: #1d7541;
+  --color-plum: #2b0f23;
+  --color-plum-soft: #6d5766;
+  --color-line: #eae2e7;
+  --color-mist: #f7f3f6;
+  --color-sticker: #ffd147;
+  --color-note: #fff4cc;
+  --color-leaf: #17693a;
   --color-alarm: #b3202c;
-  --font-display: 'Baloo 2 Variable', sans-serif;
-  --font-body: 'Mukta', 'Nirmala UI', sans-serif;
+  --font-sans: 'Anek Latin Variable', 'Nirmala UI', sans-serif;
+  --ease-soft: cubic-bezier(0.22, 0.8, 0.24, 1);
 }
 
 @layer base {
   body {
-    @apply bg-white font-body text-lg leading-relaxed text-plum antialiased;
+    @apply bg-white font-sans text-[1.0625rem] leading-relaxed text-plum antialiased;
   }
   h1,
   h2,
   h3 {
-    @apply font-display font-bold leading-[1.05] text-balance;
+    @apply font-semibold text-balance;
+    font-stretch: 112%;
+    letter-spacing: -0.025em;
+    line-height: 1.04;
   }
   button {
     @apply cursor-pointer;
@@ -36,31 +38,82 @@
 
 @layer components {
   .btn {
-    @apply inline-flex min-h-12 items-center justify-center rounded-lg px-6 py-2 font-semibold no-underline;
+    @apply inline-flex min-h-12 items-center justify-center rounded-full px-7 py-2 font-semibold no-underline;
+    transition: background-color 0.2s, box-shadow 0.2s, transform 0.2s var(--ease-soft);
+  }
+  .btn:active {
+    transform: scale(0.97);
   }
   .btn-main {
-    @apply bg-plum text-white hover:bg-[#572048] disabled:cursor-wait disabled:opacity-60;
+    @apply bg-plum text-white hover:bg-[#4a2140] disabled:cursor-wait disabled:opacity-60;
   }
   .btn-plain {
-    @apply border-2 border-plum text-plum hover:bg-white/60;
+    @apply bg-white text-plum shadow-[inset_0_0_0_1.5px_var(--color-plum)] hover:bg-mist;
+  }
+  .link {
+    @apply font-semibold underline decoration-1 underline-offset-4 hover:decoration-2;
   }
 }
 
 dialog::backdrop {
-  background: rgb(59 16 48 / 0.6);
+  background: rgb(43 15 35 / 0.55);
+  backdrop-filter: blur(4px);
 }
 
-/* The shutter comes down once when the page opens. */
-@keyframes shutter {
+/* A dialog rises into place when someone opens it. */
+dialog[open] {
+  animation: rise 0.35s var(--ease-soft);
+}
+@keyframes rise {
   from {
-    transform: translateY(-100%);
+    opacity: 0;
+    transform: translateY(24px);
   }
 }
-.shutter {
-  animation: shutter 1.4s cubic-bezier(0.3, 0.9, 0.4, 1);
+
+/* The grey shapes shown while food is on its way. */
+.skeleton {
+  @apply rounded-2xl bg-mist;
+  animation: breathe 1.4s ease-in-out infinite alternate;
 }
+@keyframes breathe {
+  to {
+    background-color: var(--color-line);
+  }
+}
+
+/* The tick that draws itself when an order is collected. */
+.tick circle {
+  stroke-dasharray: 1;
+  animation: draw 0.6s var(--ease-soft) both;
+}
+.tick path {
+  stroke-dasharray: 1;
+  animation: draw 0.4s 0.45s ease-out both;
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Moving between pages: the food photo grows into place, the rest fades. */
+::view-transition-group(*) {
+  animation-duration: 0.45s;
+  animation-timing-function: var(--ease-soft);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .shutter {
-    animation: none;
+  *,
+  ::before,
+  ::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+    transition: none !important;
   }
 }

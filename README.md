@@ -8,6 +8,8 @@ Bakeries throw away good food at closing time. DayEnd lets them sell it for less
 
 A full-stack student project: React and TypeScript, Flask, and PostgreSQL.
 
+![DayEnd's home page, with 3D doughnuts, cakes and buns floating around the headline](docs/home.png)
+
 ![DayEnd's deals page, with six sample bakery items and their lower prices](docs/deals.png)
 
 | Collecting an order | Running a bakery |
@@ -37,7 +39,7 @@ flowchart LR
 
 | Part | Technology |
 |---|---|
-| Frontend | React, TypeScript, Vite, Tailwind CSS |
+| Frontend | React, TypeScript, Vite, Tailwind CSS, Three.js |
 | Backend | Flask, psycopg |
 | Database, login, photos | Supabase (PostgreSQL) |
 | Tests | pytest, Vitest, GitHub Actions |
@@ -51,6 +53,7 @@ flowchart LR
 - **A direct attack on the database.** Row Level Security is on for every table, with no public access. Only the Flask API can read or write.
 - **A bakery edits its details during review.** Approval works only on the exact details the admin saw.
 - **A public demo that strangers can use.** Each visitor gets a separate temporary account and a private bakery that nobody else can see. Demo accounts cannot order from real bakeries or upload pictures, and they are deleted after 3 days.
+- **3D home page.** The food is built from code with Three.js, so no 3D model files are downloaded. The scene loads after the text, pauses when it is off screen, and uses fewer triangles on phones. People who ask for reduced motion, or whose browser has no WebGL, get a still version.
 - **Privacy.** Distance is calculated in the browser, so a customer's location is never sent to the server. Photos are redrawn before upload, which removes hidden GPS data.
 
 ## Run it on Windows

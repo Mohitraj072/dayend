@@ -16,20 +16,20 @@ export function Orders() {
   const { data, error, reload } = useApi<Order[]>('/orders')
   if (data === undefined) return <Loading error={error} retry={reload} />
   return (
-    <main className="mx-auto max-w-3xl px-5 py-10">
-      <h1 className="text-4xl sm:text-5xl">My orders</h1>
+    <main className="mx-auto w-full max-w-4xl px-5 py-10 md:py-14">
+      <h1 className="text-5xl sm:text-7xl">My orders</h1>
       {data.length === 0 ? (
-        <section className="mt-8 rounded-lg bg-box-light px-6 py-10">
+        <section className="mt-10 rounded-3xl bg-mist px-8 py-14">
           <h2 className="text-2xl">No orders yet</h2>
           <p className="mt-2">Reserve something and it will show up here.</p>
           <Link className="btn btn-main mt-5" to="/deals">See tonight's deals</Link>
         </section>
       ) : (
-        <ul className="mt-6 divide-y-2 divide-box border-y-2 border-box">
+        <ul className="mt-8 divide-y divide-line border-y border-line">
           {data.map((order) => (
             <li key={order.id}>
-              <Link to={`/orders/${order.id}`} className="group grid grid-cols-[5.5rem_1fr] items-center gap-4 py-5">
-                <FoodPhoto url={order.image_url} className="aspect-square w-full rounded-lg" />
+              <Link to={`/orders/${order.id}`} viewTransition className="group grid grid-cols-[6.5rem_1fr] items-center gap-5 py-6">
+                <FoodPhoto url={order.image_url} className="aspect-square w-full rounded-2xl" />
                 <div className="min-w-0">
                   <h2 className="break-words text-2xl group-hover:underline">{order.quantity} × {order.title}</h2>
                   <p className="font-semibold">{STATUS[order.status]}</p>

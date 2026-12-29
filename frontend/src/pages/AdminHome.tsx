@@ -69,13 +69,13 @@ export function AdminHome() {
   ]
 
   return (
-    <main className="mx-auto max-w-4xl px-5 py-12">
-      <h1 className="text-4xl sm:text-5xl">DayEnd so far</h1>
-      <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 rounded-lg bg-box px-6 py-6 sm:grid-cols-4">
+    <main className="mx-auto w-full max-w-5xl px-5 py-10 md:py-14">
+      <h1 className="text-5xl sm:text-7xl">DayEnd so far</h1>
+      <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 rounded-3xl bg-mist px-6 py-6 sm:grid-cols-4">
         {totals.map(([value, label]) => (
           <div key={label} className="flex flex-col-reverse justify-end">
             <dt className="text-base leading-snug">{label}</dt>
-            <dd className="font-display text-4xl font-bold leading-tight">{value}</dd>
+            <dd className="text-4xl font-bold leading-tight">{value}</dd>
           </div>
         ))}
       </dl>
@@ -84,7 +84,7 @@ export function AdminHome() {
       <section className="mt-12">
         <h2 className="text-3xl">Waiting for approval</h2>
         {pending.length === 0 ? <p className="mt-3">No bakeries are waiting.</p> : (
-          <ul className="mt-3 divide-y-2 divide-box border-y-2 border-box">
+          <ul className="mt-3 divide-y divide-line border-y border-line">
             {pending.map((shop) => (
               <li key={shop.id} className="grid gap-4 py-5 sm:grid-cols-[1fr_auto] sm:items-center">
                 <ShopDetails shop={shop} />
@@ -102,7 +102,7 @@ export function AdminHome() {
         <section className="mt-12">
           <h2 className="text-3xl">Refunds to send</h2>
           <p className="mt-1">These customers paid after their order had ended.</p>
-          <ul className="mt-3 divide-y-2 divide-box border-y-2 border-box">
+          <ul className="mt-3 divide-y divide-line border-y border-line">
             {data.refunds.map((refund) => (
               <li key={refund.order_id} className="flex flex-wrap items-center justify-between gap-4 py-4">
                 <p><span className="font-semibold">{refund.customer_name || 'Customer'}</span>, {refund.title}, ordered {dateAndTime(refund.created_at)}</p>
@@ -118,7 +118,7 @@ export function AdminHome() {
       {others.length > 0 && (
         <section className="mt-12">
           <h2 className="text-3xl">All bakeries</h2>
-          <ul className="mt-3 divide-y-2 divide-box border-y-2 border-box">
+          <ul className="mt-3 divide-y divide-line border-y border-line">
             {others.map((shop) => (
               <li key={shop.id} className="grid gap-x-4 gap-y-1 py-5 sm:grid-cols-[1fr_auto] sm:items-center">
                 <ShopDetails shop={shop} />
@@ -130,7 +130,7 @@ export function AdminHome() {
                       Suspend
                     </button>
                   ) : (
-                    <button className="min-h-11 font-semibold underline" disabled={busy} onClick={() => decide(shop, 'approved')}>Approve</button>
+                    <button className="min-h-11 link" disabled={busy} onClick={() => decide(shop, 'approved')}>Approve</button>
                   )}
                 </div>
               </li>

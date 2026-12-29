@@ -81,10 +81,10 @@ function Form({ source, editing }: { source?: Item; editing: boolean }) {
   }
 
   return (
-    <main className="mx-auto max-w-xl px-5 py-12">
+    <main className="mx-auto w-full max-w-2xl px-5 py-10 md:py-14">
       <h1 className="text-4xl">{editing ? 'Edit food' : 'Add food'}</h1>
       {locked && (
-        <p className="mt-4 rounded-lg bg-sticker px-4 py-3">
+        <p className="mt-4 rounded-2xl bg-note px-4 py-3">
           Customers have ordered {ordered}. The name, food type and times are fixed so their order stays the same.
         </p>
       )}

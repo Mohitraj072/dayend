@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
-import { Link, Route, Routes } from 'react-router'
+import { Link, Route, Routes, ScrollRestoration } from 'react-router'
 import { GuestOnly, RequireRole } from './auth/guards'
+import { Footer } from './components/Footer'
 import { Header } from './components/Header'
 import { Loading } from './components/Loading'
 import { DealPage } from './pages/customer/DealPage'
@@ -28,7 +29,8 @@ function NotFound() {
 
 export function App() {
   return (
-    <>
+    <div className="flex min-h-svh flex-col">
+      <ScrollRestoration />
       <Header />
       <Suspense fallback={<Loading error="" retry={() => {}} />}>
         <Routes>
@@ -55,6 +57,7 @@ export function App() {
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
-    </>
+      <Footer />
+    </div>
   )
 }

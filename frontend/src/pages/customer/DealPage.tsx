@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { useAuth } from '../../auth/AuthProvider'
 import { loginLink } from '../../auth/guards'
 import { FoodPhoto } from '../../components/FoodPhoto'
@@ -30,7 +30,7 @@ function Reserve({ deal, refresh }: { deal: Deal; refresh: () => void }) {
     setError('')
     try {
       const order = await api<Order>('/orders', 'POST', { listing_id: deal.id, quantity })
-      navigate(`/orders/${order.id}`)
+      navigate(`/orders/${order.id}`, { viewTransition: true })
     } catch (e) {
       setError((e as Error).message)
       setBusy(false)
@@ -38,7 +38,7 @@ function Reserve({ deal, refresh }: { deal: Deal; refresh: () => void }) {
     }
   }
 
-  const step = 'grid size-12 place-items-center rounded-lg border-2 border-plum text-2xl font-semibold disabled:opacity-30'
+  const step = 'grid size-12 place-items-center rounded-full text-2xl shadow-[inset_0_0_0_1.5px_var(--color-plum)] transition-colors hover:bg-mist disabled:opacity-30'
   return (
     <div>
       <div className="flex items-center gap-4" role="group" aria-label="Quantity">
@@ -47,7 +47,7 @@ function Reserve({ deal, refresh }: { deal: Deal; refresh: () => void }) {
         <button className={step} aria-label="One more" disabled={quantity >= most} onClick={() => setWanted(quantity + 1)}>+</button>
         <span className="text-plum-soft">{deal.quantity_left} left</span>
       </div>
-      <button className="btn btn-main mt-5 w-full sm:w-auto" disabled={busy || state.status !== 'signedIn'} onClick={reserve}>
+      <button className="btn btn-main mt-6 min-h-14 w-full text-lg" disabled={busy || state.status !== 'signedIn'} onClick={reserve}>
         {busy ? 'Reserving…' : `Reserve for ${rupees(quantity * deal.sale_price_paise)}`}
       </button>
       <p className="mt-2 text-base text-plum-soft">We hold it for 10 minutes while you pay.</p>
@@ -58,19 +58,24 @@ function Reserve({ deal, refresh }: { deal: Deal; refresh: () => void }) {
 
 export function DealPage() {
   const { id } = useParams()
-  const { data: deal, error, reload } = useApi<Deal>(`/deals/${encodeURIComponent(id!)}`)
+  const { data, error, reload } = useApi<Deal>(`/deals/${encodeURIComponent(id!)}`)
+  // The list already knows this deal, so show it at once and refresh it quietly.
+  const known = (useLocation().state as { deal?: Deal } | null)?.deal
+  const deal = data ?? (known?.id === id && !error ? known : undefined)
   if (!deal) return <Loading error={error} retry={reload} />
 
   return (
-    <main className="mx-auto max-w-5xl px-5 py-8">
-      <Link className="font-semibold underline" to="/deals">All deals</Link>
-      <div className="mt-5 grid gap-8 md:grid-cols-2">
-        <FoodPhoto url={deal.image_url} className="aspect-[4/3] w-full rounded-lg" />
-        <div>
-          <h1 className="flex items-start gap-3 text-4xl"><VegMark veg={deal.is_veg} /><span className="min-w-0 break-words">{deal.title}</span></h1>
-          <div className="mt-3"><PriceTag sale={deal.sale_price_paise} original={deal.original_price_paise} /></div>
-          {deal.description && <p className="mt-4 whitespace-pre-line break-words">{deal.description}</p>}
-          <dl className="mt-5 grid grid-cols-[auto_1fr] gap-x-5 gap-y-2">
+    <main className="mx-auto w-full max-w-7xl px-5 py-6 md:py-10">
+      <Link className="link" to="/deals" viewTransition>All deals</Link>
+      <div className="mt-5 grid gap-8 lg:grid-cols-[1.25fr_1fr] lg:gap-14">
+        <div className="self-start overflow-hidden rounded-3xl [view-transition-name:food-photo]">
+          <FoodPhoto url={deal.image_url} className="aspect-[4/3] w-full" />
+        </div>
+        <div className="lg:py-6">
+          <h1 className="flex items-start gap-3 text-5xl sm:text-6xl"><VegMark veg={deal.is_veg} /><span className="min-w-0 break-words">{deal.title}</span></h1>
+          <div className="mt-6"><PriceTag large sale={deal.sale_price_paise} original={deal.original_price_paise} /></div>
+          {deal.description && <p className="mt-6 whitespace-pre-line break-words text-lg">{deal.description}</p>}
+          <dl className="mt-7 grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 border-y border-line py-6">
             <dt className="font-semibold">Pickup</dt>
             <dd>{pickupTime(deal.pickup_start, deal.pickup_end)}</dd>
             <dt className="font-semibold">Best before</dt>
@@ -80,12 +85,12 @@ export function DealPage() {
               {deal.shop_name}<br />{deal.shop_address}<br />
               {deal.is_sample
                 ? <span className="text-plum-soft">An invented bakery, for trying DayEnd.</span>
-                : <a className="font-semibold underline" href={mapLink(deal)} target="_blank" rel="noreferrer">Open in Google Maps</a>}
+                : <a className="link" href={mapLink(deal)} target="_blank" rel="noreferrer">Open in Google Maps</a>}
             </dd>
           </dl>
           <div className="mt-7">
             {deal.available ? <Reserve deal={deal} refresh={reload} /> : (
-              <p className="rounded-lg bg-box-light px-5 py-4 font-semibold">This deal is over. <Link className="underline" to="/deals">See other deals</Link></p>
+              <p className="rounded-2xl bg-mist px-6 py-5 font-semibold">This deal is over. <Link className="underline" to="/deals">See other deals</Link></p>
             )}
           </div>
         </div>

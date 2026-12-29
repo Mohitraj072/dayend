@@ -14,10 +14,10 @@ function DemoWindow({ amount, onPay, onClose }: { amount: number; onPay: () => v
   }, [])
   return (
     <dialog ref={dialog} onClose={onClose} aria-labelledby="demo-title"
-      className="m-auto w-[min(24rem,calc(100%-2.5rem))] rounded-lg bg-white p-6 text-plum">
+      className="m-auto w-[min(24rem,calc(100%-2.5rem))] rounded-3xl bg-white p-8 text-plum">
       <h2 id="demo-title" className="text-3xl">Demo payment</h2>
       <p className="mt-2">This is a student project. No money moves, and you do not need a card or UPI.</p>
-      <p className="mt-4 font-display text-4xl font-bold">{rupees(amount)}</p>
+      <p className="mt-4 text-4xl font-bold">{rupees(amount)}</p>
       <div className="mt-5 grid gap-3">
         <button className="btn btn-main" onClick={onPay}>Pay {rupees(amount)}</button>
         <button className="btn btn-plain" onClick={() => dialog.current?.close()}>Go back without paying</button>

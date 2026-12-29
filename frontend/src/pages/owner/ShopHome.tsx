@@ -41,7 +41,7 @@ function ItemRow({ item, onChange }: { item: Item; onChange: (item: Item) => voi
 
   return (
     <li className="grid grid-cols-[5.5rem_1fr] gap-x-4 gap-y-3 py-5 sm:grid-cols-[7rem_1fr_auto] sm:items-center">
-      <FoodPhoto url={item.image_url} className="aspect-square w-full rounded-lg" />
+      <FoodPhoto url={item.image_url} className="aspect-square w-full rounded-2xl" />
       <div className="min-w-0">
         <h3 className="flex items-start gap-2 text-2xl"><VegMark veg={item.is_veg} /><span className="min-w-0 break-words">{item.title}</span></h3>
         <div className="mt-1"><PriceTag sale={item.sale_price_paise} original={item.original_price_paise} /></div>
@@ -82,15 +82,15 @@ function OrderList() {
       ) : ready.length === 0 ? (
         <p className="mt-3">No orders waiting. Paid orders show up here.</p>
       ) : (
-        <ul className="mt-3 divide-y-2 divide-box border-y-2 border-box">
+        <ul className="mt-3 divide-y divide-line border-y border-line">
           {ready.map((order) => (
             <li key={order.id} className="flex flex-wrap items-baseline justify-between gap-x-6 py-4">
               <h3 className="min-w-0 break-words text-2xl">{order.quantity} × {order.title}</h3>
               <p className="font-semibold">{order.customer_name || 'Customer'}, paid {rupees(order.total_paise)}</p>
               <p className="w-full text-base text-plum-soft">Pickup: {pickupTime(order.pickup_start, order.pickup_end)}</p>
               {order.demo_code && (
-                <p className="mt-2 w-full rounded-lg bg-sticker px-4 py-3">
-                  Try handing this over: press <Link className="font-semibold underline" to="/shop/scan">Scan pickup code</Link> and
+                <p className="mt-2 w-full rounded-2xl bg-note px-4 py-3">
+                  Try handing this over: press <Link className="link" to="/shop/scan">Scan pickup code</Link> and
                   type <strong className="font-semibold uppercase">{order.demo_code.slice(0, 4)} {order.demo_code.slice(4)}</strong>.
                   A real customer would show you this code.
                 </p>
@@ -135,11 +135,11 @@ export function ShopHome() {
   const change = (next: Item) => items.setData((all) => all?.map((item) => (item.id === next.id ? next : item)))
 
   return (
-    <main className="mx-auto max-w-4xl px-5 py-12">
+    <main className="mx-auto w-full max-w-5xl px-5 py-10 md:py-14">
       <div className="flex flex-wrap items-end justify-between gap-5">
         <div className="min-w-0">
-          <h1 className="text-4xl break-words sm:text-5xl">{shop.data.name}</h1>
-          <button className="mt-2 text-base font-semibold underline" onClick={() => setEditing(true)}>Edit bakery details</button>
+          <h1 className="text-5xl break-words sm:text-7xl">{shop.data.name}</h1>
+          <button className="mt-2 text-base link" onClick={() => setEditing(true)}>Edit bakery details</button>
         </div>
         <div className="flex flex-wrap gap-3">
           <Link className="btn btn-plain" to="/shop/scan">Scan pickup code</Link>
@@ -154,7 +154,7 @@ export function ShopHome() {
       )}
 
       {notice && (
-        <section className="mt-7 rounded-lg bg-sticker px-5 py-4">
+        <section className="mt-7 rounded-2xl bg-note px-5 py-4">
           <h2 className="text-2xl">{notice[0]}</h2>
           <p>{notice[1]}</p>
         </section>
@@ -167,7 +167,7 @@ export function ShopHome() {
         {current.length === 0 ? (
           <p className="mt-3">Nothing listed. When you know what will be left tonight, press Add food.</p>
         ) : (
-          <ul className="mt-3 divide-y-2 divide-box border-y-2 border-box">
+          <ul className="mt-3 divide-y divide-line border-y border-line">
             {current.map((item) => <ItemRow key={item.id} item={item} onChange={change} />)}
           </ul>
         )}
@@ -176,7 +176,7 @@ export function ShopHome() {
       {past.length > 0 && (
         <section className="mt-12">
           <h2 className="text-3xl">Earlier</h2>
-          <ul className="mt-3 divide-y-2 divide-box border-y-2 border-box">
+          <ul className="mt-3 divide-y divide-line border-y border-line">
             {past.map((item) => <ItemRow key={item.id} item={item} onChange={change} />)}
           </ul>
         </section>
