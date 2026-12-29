@@ -40,6 +40,7 @@ def db():
         conn.execute((ROOT / "database/tests/supabase_stub.sql").read_text())
         for file in sorted((ROOT / "database").glob("0*.sql")):
             conn.execute(file.read_text())
+        conn.execute("update sample_items set is_active = false")  # test_demo.py turns them on
         yield conn
 
 
@@ -57,9 +58,9 @@ def client(db, monkeypatch):
 
 @pytest.fixture
 def new_user(db):
-    def create(role="customer", name="Asha"):
-        row = db.execute("insert into auth.users (raw_user_meta_data) values (%s) returning id",
-                         [json.dumps({"full_name": name, "role": role})]).fetchone()
+    def create(role="customer", name="Asha", demo=False):
+        row = db.execute("insert into auth.users (raw_user_meta_data, is_anonymous) values (%s, %s) returning id",
+                         [json.dumps({"full_name": name, "role": role}), demo]).fetchone()
         return str(row[0])
     return create
 

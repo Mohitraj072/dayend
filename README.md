@@ -2,6 +2,8 @@
 
 Bakeries throw away good food at closing time. DayEnd lets them sell it for less, and customers collect it before the shutter comes down.
 
+**[Try it live](https://dayend-jade.vercel.app)**: press **Try as a customer** or **Try as a bakery**. No sign-up needed. The first page can take about a minute, because the free server sleeps when nobody visits.
+
 A full-stack student project: React and TypeScript, Flask, and PostgreSQL.
 
 ## What it does
@@ -40,6 +42,7 @@ flowchart LR
 - **Someone changes an ID in the address.** Every query is limited to the logged-in person's own shop or orders, and roles come from the database, never from the browser.
 - **A direct attack on the database.** Row Level Security is on for every table, with no public access. Only the Flask API can read or write.
 - **A bakery edits its details during review.** Approval works only on the exact details the admin saw.
+- **A public demo that strangers can use.** Each visitor gets a separate temporary account and a private bakery that nobody else can see. Demo accounts cannot order from real bakeries or upload pictures, and they are deleted after 3 days.
 - **Privacy.** Distance is calculated in the browser, so a customer's location is never sent to the server. Photos are redrawn before upload, which removes hidden GPS data.
 
 ## Run it on Windows
@@ -67,6 +70,6 @@ npm test
 
 - Online payment is a demo.
 - Email addresses are not confirmed yet, because that needs a separate email service.
-- The free server sleeps when nobody visits, so the first page can take about a minute.
+- The bakeries marked **Sample** are invented, so there is always something to try.
 
 Built by [Mohit Raj](https://github.com/Mohitraj072) with the help of Claude, an AI assistant.

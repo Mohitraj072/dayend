@@ -59,6 +59,18 @@ export function OrderPage() {
     setBusy(false)
   }
 
+  async function playBaker() {
+    setBusy(true)
+    setProblem('')
+    try {
+      setData(await api<Order>(`/orders/${order!.id}/sample-pickup`, 'POST'))
+    } catch (e) {
+      setProblem((e as Error).message)
+      reload()
+    }
+    setBusy(false)
+  }
+
   return (
     <main className="mx-auto max-w-2xl px-5 py-10">
       <Link className="font-semibold underline" to="/orders">My orders</Link>
@@ -97,6 +109,13 @@ export function OrderPage() {
           </div>
         </section>
       )}
+      {order.status === 'paid' && order.is_sample && (
+        <section className="mt-4 rounded-lg bg-sticker px-5 py-5">
+          <h2 className="text-2xl">Play the baker</h2>
+          <p className="mt-1">This bakery is invented, so nobody is there to scan your code. Press the button to do it yourself.</p>
+          <button className="btn btn-main mt-3" disabled={busy} onClick={playBaker}>{busy ? 'Scanning…' : 'Scan my code'}</button>
+        </section>
+      )}
       {order.status === 'collected' && <p className="mt-4">Enjoy it. You kept good food out of the bin.</p>}
       {(order.status === 'expired' || order.status === 'cancelled') && (
         <p className="mt-4">{order.payment_status === 'refund_due'
@@ -114,7 +133,9 @@ export function OrderPage() {
           <p><span className="font-semibold">Best before:</span> {dateAndTime(order.best_before)}</p>
           <p className="mt-3 font-semibold">{order.shop_name}</p>
           <p>{order.shop_address}</p>
-          <a className="font-semibold underline" href={mapLink(order)} target="_blank" rel="noreferrer">Open in Google Maps</a>
+          {!order.is_sample && (
+            <a className="font-semibold underline" href={mapLink(order)} target="_blank" rel="noreferrer">Open in Google Maps</a>
+          )}
         </div>
       </section>
     </main>

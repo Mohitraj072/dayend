@@ -47,6 +47,7 @@ function Form({ source, editing }: { source?: Item; editing: boolean }) {
   }, [photo])
 
   const ordered = editing && source ? source.quantity_total - source.quantity_left : 0
+  const isDemo = state.status === 'signedIn' && state.profile.is_demo
   const locked = ordered > 0
   const off = Math.round((1 - Number(sale) / Number(original)) * 100)
 
@@ -93,14 +94,14 @@ function Form({ source, editing }: { source?: Item; editing: boolean }) {
 
         <div className="flex items-end gap-4">
           <FoodPhoto url={preview} className="size-28 shrink-0 rounded-lg" />
-          <div className="min-w-0">
+          {isDemo ? <p className="text-base text-plum-soft">Photo upload is off in the demo.</p> : <div className="min-w-0">
             <label className="btn btn-plain cursor-pointer has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-plum">
               {preview ? 'Change photo' : 'Add a photo'}
               <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only"
                 onChange={(e: ChangeEvent<HTMLInputElement>) => setPhoto(e.target.files?.[0] ?? photo)} />
             </label>
             <p className="mt-1 text-base text-plum-soft">Optional. Use a photo of today's food.</p>
-          </div>
+          </div>}
         </div>
 
         <Choice name="veg" legend="Is it veg?" value={veg} onChange={setVeg} disabled={locked}

@@ -78,7 +78,9 @@ export function DealPage() {
             <dt className="font-semibold">Bakery</dt>
             <dd>
               {deal.shop_name}<br />{deal.shop_address}<br />
-              <a className="font-semibold underline" href={mapLink(deal)} target="_blank" rel="noreferrer">Open in Google Maps</a>
+              {deal.is_sample
+                ? <span className="text-plum-soft">An invented bakery, for trying DayEnd.</span>
+                : <a className="font-semibold underline" href={mapLink(deal)} target="_blank" rel="noreferrer">Open in Google Maps</a>}
             </dd>
           </dl>
           <div className="mt-7">

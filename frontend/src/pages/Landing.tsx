@@ -1,5 +1,7 @@
 import { Link } from 'react-router'
+import { useAuth } from '../auth/AuthProvider'
 import { BakeryCounter } from '../components/BakeryCounter'
+import { TryDemo } from '../components/TryDemo'
 
 const steps = [
   ['The bakery lists what is left', 'Near closing time, it adds the item, the lower price and the pickup time.'],
@@ -8,6 +10,7 @@ const steps = [
 ]
 
 export function Landing() {
+  const { state } = useAuth()
   return (
     <main>
       <section className="bg-box">
@@ -25,6 +28,20 @@ export function Landing() {
           <BakeryCounter />
         </div>
       </section>
+
+      {state.status !== 'signedIn' && (
+        <section className="bg-sticker">
+          <div className="mx-auto grid max-w-6xl gap-5 px-5 py-9 md:grid-cols-[1fr_auto] md:items-center">
+            <div>
+              <h2 className="text-3xl">Look around without signing up</h2>
+              <p className="mt-1 max-w-xl">
+                Get a private demo account in one click. The sample bakeries are invented and no money moves.
+              </p>
+            </div>
+            <TryDemo />
+          </div>
+        </section>
+      )}
 
       <section className="mx-auto max-w-6xl px-5 py-16 md:py-20">
         <h2 className="text-4xl">How it works</h2>

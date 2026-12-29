@@ -12,10 +12,10 @@ customer = Blueprint("customer", __name__)
 DEAL = """
     select l.id, l.title, l.description, l.image_url, l.is_veg, l.original_price_paise,
            l.sale_price_paise, l.quantity_left, l.pickup_start, l.pickup_end, l.best_before,
-           s.name as shop_name, s.address as shop_address, s.latitude, s.longitude,
+           s.name as shop_name, s.address as shop_address, s.latitude, s.longitude, s.kind = 'sample' as is_sample,
            (l.is_active and l.quantity_left > 0 and l.pickup_end > now()) as available
     from listings l join shops s on s.id = l.shop_id
-    where s.status = 'approved'
+    where s.status = 'approved' and s.kind <> 'demo'
 """
 
 # The pickup code is the customer's proof of payment, so it stays hidden until they pay.
@@ -25,7 +25,7 @@ ORDER = """
            case when o.status in ('paid', 'collected') then o.pickup_code end as pickup_code,
            p.status as payment_status,
            l.title, l.image_url, l.is_veg, l.pickup_start, l.pickup_end, l.best_before,
-           s.name as shop_name, s.address as shop_address, s.latitude, s.longitude
+           s.name as shop_name, s.address as shop_address, s.latitude, s.longitude, s.kind = 'sample' as is_sample
     from orders o join listings l on l.id = o.listing_id join shops s on s.id = l.shop_id
     left join payments p on p.order_id = o.id
     where o.customer_id = %s
@@ -52,9 +52,10 @@ def release_unpaid():
 @customer.get("/deals")
 def list_deals():
     release_unpaid()
+    db().one("select refresh_samples()")
     return jsonify(db().all(
         DEAL + """ and l.is_active and l.quantity_left > 0 and l.pickup_end > now()
-                   order by l.pickup_end, l.created_at limit 200"""))
+                   order by s.kind = 'sample', l.pickup_end, l.created_at limit 200"""))
 
 
 @customer.get("/deals/<uuid:deal_id>")
@@ -84,6 +85,13 @@ def reserve():
         listing_id = UUID(data.get("listing_id"))
     except (TypeError, ValueError, AttributeError):
         abort(400, "The request was not valid.")
+    # Demo accounts must not use up a real bakery's food.
+    shop = db().one(
+        """select s.kind, (select is_demo from profiles where id = %s) as is_demo
+           from listings l join shops s on s.id = l.shop_id where l.id = %s""",
+        [g.user_id, listing_id])
+    if shop and (shop["kind"] == "demo" or (shop["is_demo"] and shop["kind"] == "real")):
+        abort(403, "Demo accounts can order only from sample bakeries. Sign up to order here.")
     release_unpaid()
     try:
         order = db().one("select id from reserve_listing(%s, %s, %s)", [g.user_id, listing_id, quantity])
@@ -112,4 +120,21 @@ def cancel(order_id):
     find_order(order_id)  # stops with 404 if it is not theirs
     if not db().one("select cancel_order(%s, %s) as ok", [g.user_id, order_id])["ok"]:
         abort(409, "This order can no longer be cancelled.")
+    return jsonify(find_order(order_id))
+
+
+@customer.post("/orders/<uuid:order_id>/sample-pickup")
+@role_required("customer")
+def sample_pickup(order_id):
+    """Sample bakeries have no staff, so the customer can play the baker's part."""
+    done = db().one(
+        """update orders o set status = 'collected', collected_at = now()
+           from listings l join shops s on s.id = l.shop_id
+           where o.id = %s and o.customer_id = %s and o.status = 'paid'
+             and l.id = o.listing_id and s.kind = 'sample'
+           returning o.id""",
+        [order_id, g.user_id])
+    if done is None:
+        find_order(order_id)  # stops with 404 if it is not theirs
+        abort(409, "Only a paid order from a sample bakery can be collected this way.")
     return jsonify(find_order(order_id))

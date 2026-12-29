@@ -23,7 +23,7 @@ export function Header() {
           )}
           {signedIn && (
             <button className="min-h-11 hover:underline focus-visible:outline-white" onClick={logOut}>
-              Log out
+              {state.profile.is_demo ? 'Leave demo' : 'Log out'}
             </button>
           )}
           {state.status === 'signedOut' && (

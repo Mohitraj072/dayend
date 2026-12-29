@@ -10,7 +10,7 @@ from .auth import role_required
 
 owner = Blueprint("owner", __name__)
 
-SHOP_FIELDS = "id, name, address, latitude, longitude, fssai_license, status"
+SHOP_FIELDS = "id, name, address, latitude, longitude, fssai_license, status, kind"
 ITEM_FIELDS = """id, title, description, image_url, is_veg, original_price_paise, sale_price_paise,
                  quantity_total, quantity_left, pickup_start, pickup_end, best_before, is_active"""
 
@@ -28,7 +28,11 @@ def my_shop():
 @owner.get("")
 @role_required("owner")
 def get_shop():
-    return jsonify(my_shop())  # null until the owner sets it up
+    shop = my_shop()
+    if shop is None and db().one("select is_demo from profiles where id = %s", [g.user_id])["is_demo"]:
+        db().one("select make_demo_shop(%s)", [g.user_id])
+        shop = my_shop()
+    return jsonify(shop)  # null until the owner sets it up
 
 
 @owner.put("")
@@ -46,8 +50,11 @@ def save_shop():
     # Changing the name, address or licence of an approved shop needs a new check.
     shop = db().one(
         f"""
-        insert into shops (owner_id, name, address, latitude, longitude, fssai_license)
-        values (%s, %s, %s, %s, %s, %s)
+        insert into shops (owner_id, name, address, latitude, longitude, fssai_license, kind, status)
+        select p.id, %s, %s, %s, %s, %s,
+               case when p.is_demo then 'demo' else 'real' end,
+               case when p.is_demo then 'approved' else 'pending' end
+        from profiles p where p.id = %s
         on conflict (owner_id) do update set
           name = excluded.name,
           address = excluded.address,
@@ -55,6 +62,7 @@ def save_shop():
           longitude = excluded.longitude,
           fssai_license = excluded.fssai_license,
           status = case
+            when shops.kind = 'demo' then 'approved'
             when shops.status = 'suspended' then 'suspended'
             when shops.status = 'approved'
              and shops.name = excluded.name
@@ -64,12 +72,12 @@ def save_shop():
         returning {SHOP_FIELDS}
         """,
         [
-            g.user_id,
             validate.text(data, "name", "Bakery name", 2, 80),
             validate.text(data, "address", "Address", 10, 300),
             latitude,
             longitude,
             license_number,
+            g.user_id,
         ],
     )
     return jsonify(shop)
@@ -105,7 +113,9 @@ def read_item():
     if item["best_before"] < item["end"]:
         abort(400, "The food must be good to eat until pickup ends. Check the best before time.")
 
-    if item["image_url"] is not None:
+    # Our own drawings are used by demo bakeries. Everyone else uploads a photo.
+    drawing = isinstance(item["image_url"], str) and re.fullmatch(r"/samples/[a-z-]+\.svg", item["image_url"])
+    if item["image_url"] is not None and not drawing:
         folder = f"{current_app.config['SUPABASE_URL']}/storage/v1/object/public/food-photos/{g.user_id}/"
         if not (isinstance(item["image_url"], str)
                 and re.fullmatch(re.escape(folder) + r"[0-9a-f-]{36}\.jpg", item["image_url"])):
@@ -214,7 +224,9 @@ def set_active(item_id):
 SHOP_ORDER = """
     select o.id, o.status, o.quantity, o.total_paise, o.collected_at,
            l.title, l.is_veg, l.pickup_start, l.pickup_end,
-           split_part(c.full_name, ' ', 1) as customer_name
+           split_part(c.full_name, ' ', 1) as customer_name,
+           case when s.kind = 'demo' and o.status = 'paid'
+                then left(o.pickup_code::text, 8) end as demo_code
     from orders o join listings l on l.id = o.listing_id
     join shops s on s.id = l.shop_id join profiles c on c.id = o.customer_id
     where s.owner_id = %s

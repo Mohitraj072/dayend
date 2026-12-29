@@ -88,6 +88,13 @@ function OrderList() {
               <h3 className="min-w-0 break-words text-2xl">{order.quantity} × {order.title}</h3>
               <p className="font-semibold">{order.customer_name || 'Customer'}, paid {rupees(order.total_paise)}</p>
               <p className="w-full text-base text-plum-soft">Pickup: {pickupTime(order.pickup_start, order.pickup_end)}</p>
+              {order.demo_code && (
+                <p className="mt-2 w-full rounded-lg bg-sticker px-4 py-3">
+                  Try handing this over: press <Link className="font-semibold underline" to="/shop/scan">Scan pickup code</Link> and
+                  type <strong className="font-semibold uppercase">{order.demo_code.slice(0, 4)} {order.demo_code.slice(4)}</strong>.
+                  A real customer would show you this code.
+                </p>
+              )}
             </li>
           ))}
         </ul>
@@ -139,6 +146,12 @@ export function ShopHome() {
           {shop.data.status !== 'suspended' && <Link className="btn btn-main" to="/shop/items/new">Add food</Link>}
         </div>
       </div>
+
+      {shop.data.kind === 'demo' && (
+        <p className="mt-6 max-w-2xl">
+          This bakery is a private demo that only you can see. Change anything you like. It is deleted after 3 days.
+        </p>
+      )}
 
       {notice && (
         <section className="mt-7 rounded-lg bg-sticker px-5 py-4">

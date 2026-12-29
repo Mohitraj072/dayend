@@ -3,7 +3,7 @@ import { Loading } from '../components/Loading'
 import { api, useApi } from '../lib/api'
 import { dateAndTime, mapLink, rupees, type Shop } from '../lib/shop'
 
-type AdminShop = Shop & { created_at: string; owner_name: string }
+type AdminShop = Omit<Shop, 'kind'> & { created_at: string; owner_name: string }
 type Refund = { order_id: string; total_paise: number; created_at: string; customer_name: string; title: string }
 type Overview = {
   totals: { items_saved: number; orders: number; sales_paise: number; bakeries: number }

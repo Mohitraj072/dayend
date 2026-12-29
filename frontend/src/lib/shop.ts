@@ -6,6 +6,7 @@ export type Shop = {
   longitude: number | null
   fssai_license: string
   status: 'pending' | 'approved' | 'rejected' | 'suspended'
+  kind: 'real' | 'demo'
 }
 
 export type Item = {
@@ -25,7 +26,13 @@ export type Item = {
 }
 
 /** What customers see: an item together with its bakery. */
-type Place = { shop_name: string; shop_address: string; latitude: number | null; longitude: number | null }
+type Place = {
+  shop_name: string
+  shop_address: string
+  latitude: number | null
+  longitude: number | null
+  is_sample: boolean
+}
 
 export type Deal = Place &
   Pick<Item, 'id' | 'title' | 'description' | 'image_url' | 'is_veg' | 'original_price_paise' | 'sale_price_paise'
@@ -47,7 +54,7 @@ export type Order = Place &
 
 /** What a bakery sees about an order. */
 export type ShopOrder = Pick<Order, 'id' | 'status' | 'quantity' | 'total_paise' | 'collected_at' | 'title' | 'is_veg'
-  | 'pickup_start' | 'pickup_end'> & { customer_name: string }
+  | 'pickup_start' | 'pickup_end'> & { customer_name: string; demo_code: string | null }
 
 /** 6000 becomes "₹60", and 1550 becomes "₹15.50". */
 export function rupees(paise: number) {
@@ -90,7 +97,7 @@ export function distanceKm(a: Point, b: Point) {
   return 2 * 6371 * Math.asin(Math.sqrt(h))
 }
 
-export const mapLink = (place: Place) =>
+export const mapLink = (place: Omit<Place, 'is_sample'>) =>
   'https://www.google.com/maps/search/?api=1&query=' +
   encodeURIComponent(
     place.latitude !== null && place.longitude !== null

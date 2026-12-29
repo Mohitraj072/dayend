@@ -29,18 +29,20 @@ def everything():
                  count(*) filter (where o.status in ('paid', 'collected'))::int as orders,
                  coalesce(sum(o.total_paise) filter (where o.status in ('paid', 'collected')), 0)::bigint
                    as sales_paise,
-                 (select count(*) from shops where status = 'approved')::int as bakeries
-               from orders o"""),
+                 (select count(*) from shops where status = 'approved' and kind = 'real')::int as bakeries
+               from orders o join listings l on l.id = o.listing_id
+               join shops s on s.id = l.shop_id where s.kind = 'real'"""),
         shops=db().all(
             """select s.id, s.name, s.address, s.latitude, s.longitude, s.fssai_license, s.status,
                       s.created_at, p.full_name as owner_name
                from shops s join profiles p on p.id = s.owner_id
-               order by s.status = 'pending' desc, s.created_at limit 500"""),
+               where s.kind = 'real' order by s.status = 'pending' desc, s.created_at limit 500"""),
         refunds=db().all(
             """select o.id as order_id, o.total_paise, o.created_at, p.full_name as customer_name, l.title
                from payments pay join orders o on o.id = pay.order_id
                join profiles p on p.id = o.customer_id join listings l on l.id = o.listing_id
-               where pay.status = 'refund_due' order by o.created_at limit 200"""),
+               join shops s on s.id = l.shop_id
+               where pay.status = 'refund_due' and s.kind = 'real' order by o.created_at limit 200"""),
         log=db().all(
             """select a.id, a.action, a.created_at, coalesce(s.name, l.title) as subject, p.full_name as admin_name
                from admin_log a join profiles p on p.id = a.admin_id

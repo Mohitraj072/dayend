@@ -8,7 +8,8 @@ alter default privileges in schema public grant all on tables to anon, authentic
 alter default privileges in schema public grant execute on functions to anon, authenticated;
 drop schema if exists storage cascade;
 create schema auth;
-create table auth.users (id uuid primary key default gen_random_uuid(), raw_user_meta_data jsonb);
+create table auth.users (id uuid primary key default gen_random_uuid(), raw_user_meta_data jsonb,
+  is_anonymous boolean not null default false);
 create function auth.uid() returns uuid language sql stable as
   $$ select nullif(current_setting('test.user_id', true), '')::uuid $$;
 create schema storage;

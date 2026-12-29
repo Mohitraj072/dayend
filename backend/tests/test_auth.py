@@ -23,7 +23,8 @@ def test_health(client):
 
 
 def test_valid_login_returns_profile(client, user):
-    assert get_me(client, make_token(user)).json == {"id": user, "full_name": "Asha", "role": "owner"}
+    assert get_me(client, make_token(user)).json == {"id": user, "full_name": "Asha", "role": "owner",
+                                                     "is_demo": False}
 
 
 def test_role_inside_token_is_ignored(client, user):

@@ -4,7 +4,7 @@ import { api } from '../lib/api'
 import { supabase } from '../lib/supabase'
 
 export type Role = 'customer' | 'owner' | 'admin'
-export type Profile = { id: string; full_name: string; role: Role }
+export type Profile = { id: string; full_name: string; role: Role; is_demo: boolean }
 
 type AuthState =
   | { status: 'loading' }

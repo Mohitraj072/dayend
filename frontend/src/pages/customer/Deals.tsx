@@ -16,7 +16,10 @@ function DealTile({ deal, km }: { deal: Deal; km: number | null }) {
   return (
     <li>
       <Link to={`/deals/${deal.id}`} className="group block">
-        <FoodPhoto url={deal.image_url} className="aspect-[4/3] w-full rounded-lg" />
+        <div className="relative">
+          <FoodPhoto url={deal.image_url} className="aspect-[4/3] w-full rounded-lg" />
+          {deal.is_sample && <span className="absolute left-3 top-3 rounded bg-white px-2 text-base font-semibold">Sample</span>}
+        </div>
         <h2 className="mt-3 flex items-start gap-2 text-2xl">
           <VegMark veg={deal.is_veg} />
           <span className="min-w-0 break-words group-hover:underline">{deal.title}</span>
@@ -101,6 +104,12 @@ export function Deals() {
         </div>
       )}
       {locationError && <p role="alert" className="mt-2 font-semibold text-alarm">{locationError}</p>}
+
+      {shown.some(({ deal }) => deal.is_sample) && (
+        <p className="mt-5 max-w-2xl">
+          Food marked Sample comes from invented bakeries, so you can try DayEnd at any time. Please don't travel to collect it.
+        </p>
+      )}
 
       {shown.length > 0 ? (
         <ul className="mt-8 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">

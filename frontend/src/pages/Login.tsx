@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router'
+import { TryDemo } from '../components/TryDemo'
 import { Field } from '../components/Field'
 import { supabase } from '../lib/supabase'
 
@@ -36,6 +37,11 @@ export function Login() {
         <button className="btn btn-main w-full" disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</button>
       </form>
       <p className="mt-6">New to DayEnd? <Link className="font-semibold underline" to={`/signup${search}`}>Create an account</Link></p>
+      <section className="mt-8 border-t-2 border-box pt-6">
+        <h2 className="text-2xl">Just looking?</h2>
+        <p className="mb-4 mt-1">Open a private demo account. No email needed.</p>
+        <TryDemo />
+      </section>
     </main>
   )
 }
