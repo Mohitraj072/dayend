@@ -1,10 +1,18 @@
 # DayEnd
 
+[![Tests](https://github.com/Mohitraj072/dayend/actions/workflows/tests.yml/badge.svg)](https://github.com/Mohitraj072/dayend/actions/workflows/tests.yml)
+
 Bakeries throw away good food at closing time. DayEnd lets them sell it for less, and customers collect it before the shutter comes down.
 
 **[Try it live](https://dayend-jade.vercel.app)**: press **Try as a customer** or **Try as a bakery**. No sign-up needed. The first page can take about a minute, because the free server sleeps when nobody visits.
 
 A full-stack student project: React and TypeScript, Flask, and PostgreSQL.
+
+![DayEnd's deals page, with six sample bakery items and their lower prices](docs/deals.png)
+
+| Collecting an order | Running a bakery |
+|---|---|
+| ![A paid order with its pickup QR code](docs/pickup.png) | ![A bakery's page with an order to hand over and food on sale](docs/bakery.png) |
 
 ## What it does
 
