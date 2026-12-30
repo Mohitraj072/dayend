@@ -10,7 +10,9 @@ from .auth import role_required
 
 owner = Blueprint("owner", __name__)
 
-SHOP_FIELDS = "id, name, address, latitude, longitude, fssai_license, status, kind"
+SHOP_FIELDS = """id, name, address, latitude, longitude, fssai_license, status, kind,
+                 (select rating from shop_ratings r where r.shop_id = shops.id) as rating,
+                 coalesce((select rating_count from shop_ratings r where r.shop_id = shops.id), 0) as rating_count"""
 ITEM_FIELDS = """id, title, description, image_url, is_veg, original_price_paise, sale_price_paise,
                  lowest_price_paise,
                  price_at(sale_price_paise, lowest_price_paise, pickup_start, pickup_end) as current_price_paise,

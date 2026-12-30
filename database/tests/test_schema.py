@@ -168,7 +168,8 @@ def test_nobody_can_sign_up_as_admin(db):
 @pytest.mark.parametrize("role", ["anon", "authenticated"])
 def test_browser_has_no_direct_access(db, role):
     db.execute(f"set role {role}")
-    for table in ["profiles", "shops", "listings", "orders", "payments", "admin_log", "sample_items"]:
+    for table in ["profiles", "shops", "listings", "orders", "payments", "admin_log", "sample_items",
+                  "reviews", "favourites", "shop_ratings"]:
         with pytest.raises(psycopg.errors.InsufficientPrivilege):
             db.execute(f"select * from {table}")
     for call in ["expire_unpaid_orders()", "confirm_payment('a', 'b', 1)",

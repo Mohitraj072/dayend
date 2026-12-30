@@ -21,7 +21,8 @@ def decide(call, who, shop, status, **seen):
 
 def test_every_address_needs_a_login_except_these(client):
     """A new page that forgets its login check makes this fail."""
-    public = {"/api/health", "/api/deals", "/api/deals/<uuid:deal_id>", "/api/payments/webhook"}
+    public = {"/api/health", "/api/deals", "/api/deals/<uuid:deal_id>", "/api/bakeries/<uuid:shop_id>",
+              "/api/payments/webhook"}
     for rule in client.application.url_map.iter_rules():
         if rule.endpoint == "static" or rule.rule in public:
             continue

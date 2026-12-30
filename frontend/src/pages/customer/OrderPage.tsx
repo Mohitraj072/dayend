@@ -8,6 +8,7 @@ import { api, useApi } from '../../lib/api'
 import { dateAndTime, mapLink, pickupTime, rupees, type Order } from '../../lib/shop'
 import { STATUS } from './Orders'
 import { PayButton } from './PayButton'
+import { RateOrder } from './RateOrder'
 
 /** Counts down from the server's number, so a wrong clock on the phone does not matter. */
 function Countdown({ seconds, onEnd }: { seconds: number; onEnd: () => void }) {
@@ -132,6 +133,7 @@ export function OrderPage() {
         </section>
       )}
       {order.status === 'collected' && <p className="mt-4">Enjoy it. You kept good food out of the bin.</p>}
+      {order.status === 'collected' && <RateOrder order={order} onSaved={setData} />}
       {(order.status === 'expired' || order.status === 'cancelled') && (
         <p className="mt-4">{order.payment_status === 'refund_due'
           ? `Your payment arrived after the food went back on sale. ${rupees(order.total_paise)} is due back to you.`
@@ -146,7 +148,7 @@ export function OrderPage() {
           <p>{order.quantity} × {rupees(order.unit_price_paise)} = <strong className="font-semibold">{rupees(order.total_paise)}</strong></p>
           <p className="mt-3"><span className="font-semibold">Pickup:</span> {pickupTime(order.pickup_start, order.pickup_end)}</p>
           <p><span className="font-semibold">Best before:</span> {dateAndTime(order.best_before)}</p>
-          <p className="mt-3 font-semibold">{order.shop_name}</p>
+          <p className="mt-3"><Link className="link" to={`/bakeries/${order.shop_id}`} viewTransition>{order.shop_name}</Link></p>
           <p>{order.shop_address}</p>
           {!order.is_sample && (
             <a className="link" href={mapLink(order)} target="_blank" rel="noreferrer">Open in Google Maps</a>

@@ -1,13 +1,14 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
-import { HOME } from '../auth/guards'
+import { HOME, safeNext } from '../auth/guards'
 import { supabase } from '../lib/supabase'
 
 /** One click opens a private, temporary account. No email or password. */
 export function TryDemo() {
   const { state } = useAuth()
   const navigate = useNavigate()
+  const [params] = useSearchParams()
   const [busy, setBusy] = useState<'customer' | 'owner' | null>(null)
   const [error, setError] = useState('')
   if (state.status !== 'signedOut' && !busy) return null
@@ -25,7 +26,8 @@ export function TryDemo() {
       setBusy(null)
       return
     }
-    navigate(HOME[role])
+    // A customer goes back to the food or bakery they were looking at.
+    navigate((role === 'customer' && safeNext(params)) || HOME[role])
   }
 
   return (

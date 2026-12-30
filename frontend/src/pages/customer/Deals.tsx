@@ -1,13 +1,16 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { BakeryPanel } from '../../components/BakeryPanel'
 import { DealTile, DealTileSkeleton } from '../../components/DealTile'
+import { useFavourites } from '../../components/FavouriteButton'
 import { Loading, Waking } from '../../components/Loading'
 import { useApi } from '../../lib/api'
 import { bakeriesOf, distanceKm, type Deal, type Point } from '../../lib/shop'
 
 // The map engine is large, so it loads only when someone opens the map.
 const BakeryMap = lazy(() => import('../../components/BakeryMap'))
+
+const chip = 'flex min-h-11 cursor-pointer items-center rounded-full px-5 font-semibold shadow-[inset_0_0_0_1.5px_var(--color-line)] transition-colors has-checked:bg-plum has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-plum'
 
 function howFar(deal: Deal, me: Point | null) {
   if (!me || deal.latitude === null || deal.longitude === null) return null
@@ -19,6 +22,8 @@ export function Deals() {
   const [params, setParams] = useSearchParams()
   const onMap = params.get('view') === 'map' // in the address, so Back and sharing work
   const [chosen, setChosen] = useState<string>()
+  const { favourites, isCustomer } = useFavourites()
+  const [favouritesOnly, setFavouritesOnly] = useState(false)
   const [vegOnly, setVegOnly] = useState(false)
   const [maxPrice, setMaxPrice] = useState('')
   const [me, setMe] = useState<Point | null>(null)
@@ -62,7 +67,10 @@ export function Deals() {
     )
   }
 
+  const saved = (deal: Deal) => favourites?.some((one) => one.id === deal.shop_id) ?? false
+  const quiet = favourites?.filter((one) => !data.some((deal) => deal.shop_id === one.id)) ?? []
   const shown = data
+    .filter((deal) => !favouritesOnly || !isCustomer || saved(deal))
     .filter((deal) => (!vegOnly || deal.is_veg) && (!maxPrice || deal.sale_price_paise <= Number(maxPrice) * 100))
     .map((deal) => ({ deal, km: howFar(deal, me) }))
   // The server already sends the deals that end soonest first.
@@ -86,10 +94,16 @@ export function Deals() {
               </button>
             ))}
           </div>
-          <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-5 font-semibold shadow-[inset_0_0_0_1.5px_var(--color-line)] transition-colors has-checked:bg-plum has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-plum">
+          <label className={chip}>
             <input type="checkbox" className="sr-only" checked={vegOnly} onChange={(e) => setVegOnly(e.target.checked)} />
             Veg only
           </label>
+          {isCustomer && (
+            <label className={chip}>
+              <input type="checkbox" className="sr-only" checked={favouritesOnly} onChange={(e) => setFavouritesOnly(e.target.checked)} />
+              Favourites
+            </label>
+          )}
           <label className="flex min-h-11 items-center gap-1 rounded-full pl-5 pr-3 font-semibold shadow-[inset_0_0_0_1.5px_var(--color-line)]">
             Price
             <select className="min-h-9 cursor-pointer rounded-full bg-transparent px-1 font-semibold" value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)}>
@@ -113,6 +127,14 @@ export function Deals() {
       {shown.some(({ deal }) => deal.is_sample) && (
         <p className="mt-5 max-w-2xl text-plum-soft">
           Food marked Sample comes from invented bakeries, so you can try DayEnd at any time. Please don't travel to collect it.
+        </p>
+      )}
+
+      {favouritesOnly && isCustomer && quiet.length > 0 && (
+        <p className="mt-5">
+          Nothing on sale tonight at {quiet.map((one, i) => (
+            <span key={one.id}>{i > 0 && ', '}<Link className="link" to={`/bakeries/${one.id}`} viewTransition>{one.name}</Link></span>
+          ))}.
         </p>
       )}
 
@@ -140,10 +162,12 @@ export function Deals() {
         </ul>
       ) : (
         <section className="mt-10 rounded-3xl bg-mist px-8 py-14">
-          <h2 className="text-3xl">{data.length ? 'No deals match' : 'No deals right now'}</h2>
+          <h2 className="text-3xl">{favouritesOnly && favourites?.length === 0 ? 'No favourites yet' : data.length ? 'No deals match' : 'No deals right now'}</h2>
           <p className="mt-2">
-            {data.length
-              ? 'Change the price or turn off Veg only to see more.'
+            {favouritesOnly && favourites?.length === 0
+              ? 'Open a bakery and press Add to favourites. Its food will show up here.'
+              : data.length
+              ? 'Change the filters to see more.'
               : 'Bakeries usually add food in the evening, close to closing time. Check again then.'}
           </p>
         </section>

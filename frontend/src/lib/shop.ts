@@ -1,3 +1,17 @@
+type Rated = { rating: number | null; rating_count: number }
+
+/** What customers can choose when they rate an order. The database allows only these. */
+export const TAGS = {
+  fresh: 'Fresh',
+  good_value: 'Good value',
+  big_portion: 'Big portion',
+  friendly: 'Friendly staff',
+  easy_to_find: 'Easy to find',
+}
+export type Tag = keyof typeof TAGS
+
+export type Favourite = { id: string; name: string }
+
 export type Shop = {
   id: string
   name: string
@@ -7,7 +21,7 @@ export type Shop = {
   fssai_license: string
   status: 'pending' | 'approved' | 'rejected' | 'suspended'
   kind: 'real' | 'demo'
-}
+} & Rated
 
 export type Item = {
   id: string
@@ -31,6 +45,7 @@ export type Item = {
 
 /** What customers see: an item together with its bakery. */
 type Place = {
+  shop_id: string
   shop_name: string
   shop_address: string
   latitude: number | null
@@ -41,9 +56,9 @@ type Place = {
 export type PriceStep = { at: string; price_paise: number }
 
 /** Here sale_price_paise is the price at this moment. */
-export type Deal = Place &
+export type Deal = Place & Rated &
   Pick<Item, 'id' | 'title' | 'description' | 'image_url' | 'is_veg' | 'original_price_paise' | 'sale_price_paise'
-    | 'quantity_left' | 'pickup_start' | 'pickup_end' | 'best_before'> & { shop_id: string; available: boolean; price_steps: PriceStep[] | null }
+    | 'quantity_left' | 'pickup_start' | 'pickup_end' | 'best_before'> & { available: boolean; price_steps: PriceStep[] | null }
 
 export type Order = Place &
   Pick<Item, 'title' | 'image_url' | 'is_veg' | 'pickup_start' | 'pickup_end' | 'best_before'> & {
@@ -56,6 +71,8 @@ export type Order = Place &
     collected_at: string | null
     seconds_left: number
     pickup_code: string | null
+    my_stars: number | null
+    my_tags: Tag[]
     payment_status: 'created' | 'captured' | 'refund_due' | 'refunded' | null
   }
 
@@ -108,7 +125,19 @@ export type Point = { latitude: number; longitude: number }
 export const distance = (km: number) => `${km < 1 ? 'under 1' : km.toFixed(1)} km away`
 
 /** A bakery on the map, with everything it is selling. */
-export type Bakery = Point & { id: string; name: string; address: string; is_sample: boolean; km: number | null; deals: Deal[] }
+export type Bakery = Point & Rated & { id: string; name: string; address: string; is_sample: boolean; km: number | null; deals: Deal[] }
+
+/** Everything on a bakery's own page. */
+export type BakeryDetails = Rated & {
+  id: string
+  name: string
+  address: string
+  latitude: number | null
+  longitude: number | null
+  is_sample: boolean
+  tags: { tag: Tag; count: number }[]
+  deals: Deal[]
+}
 
 /** Groups deals by bakery. Bakeries that gave no location cannot be on the map. */
 export function bakeriesOf(deals: { deal: Deal; km: number | null }[]) {
@@ -121,6 +150,7 @@ export function bakeriesOf(deals: { deal: Deal; km: number | null }[]) {
       all.set(deal.shop_id, {
         id: deal.shop_id, name: deal.shop_name, address: deal.shop_address, is_sample: deal.is_sample,
         latitude: deal.latitude, longitude: deal.longitude, km, deals: [deal],
+        rating: deal.rating, rating_count: deal.rating_count,
       })
     }
   }
@@ -136,7 +166,7 @@ export function distanceKm(a: Point, b: Point) {
   return 2 * 6371 * Math.asin(Math.sqrt(h))
 }
 
-export const mapLink = (place: Omit<Place, 'is_sample'>) =>
+export const mapLink = (place: Omit<Place, 'is_sample' | 'shop_id'>) =>
   'https://www.google.com/maps/search/?api=1&query=' +
   encodeURIComponent(
     place.latitude !== null && place.longitude !== null

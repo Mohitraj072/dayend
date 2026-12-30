@@ -6,6 +6,7 @@ import { FoodPhoto } from '../../components/FoodPhoto'
 import { Loading } from '../../components/Loading'
 import { PriceEvening } from '../../components/PriceEvening'
 import { PriceTag } from '../../components/PriceTag'
+import { Rating } from '../../components/Rating'
 import { VegMark } from '../../components/VegMark'
 import { api, useApi } from '../../lib/api'
 import { dateAndTime, mapLink, nextDrop, pickupTime, rupees, type Deal, type Order } from '../../lib/shop'
@@ -93,7 +94,7 @@ export function DealPage() {
             <dd className="first-letter:uppercase">{dateAndTime(deal.best_before)}</dd>
             <dt className="font-semibold">Bakery</dt>
             <dd>
-              {deal.shop_name}<br />{deal.shop_address}<br />
+              <Link className="link" to={`/bakeries/${deal.shop_id}`} viewTransition>{deal.shop_name}</Link> <Rating rating={deal.rating} count={deal.rating_count} /><br />{deal.shop_address}<br />
               {deal.is_sample
                 ? <span className="text-plum-soft">An invented bakery, for trying DayEnd.</span>
                 : <a className="link" href={mapLink(deal)} target="_blank" rel="noreferrer">Open in Google Maps</a>}

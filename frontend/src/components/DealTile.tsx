@@ -2,6 +2,7 @@ import { Link, useViewTransitionState } from 'react-router'
 import { distance, nextDrop, pickupTime, type Deal } from '../lib/shop'
 import { FoodPhoto } from './FoodPhoto'
 import { PriceTag } from './PriceTag'
+import { Rating } from './Rating'
 import { VegMark } from './VegMark'
 
 export function DealTile({ deal, km, heading: Heading = 'h3' }: { deal: Deal; km: number | null; heading?: 'h2' | 'h3' }) {
@@ -26,7 +27,7 @@ export function DealTile({ deal, km, heading: Heading = 'h3' }: { deal: Deal; km
           </Heading>
           <PriceTag sale={deal.sale_price_paise} original={deal.original_price_paise} />
         </div>
-        <p className="mt-1.5">{deal.shop_name}{km !== null && `, ${distance(km)}`}</p>
+        <p className="mt-1.5">{deal.shop_name}{km !== null && `, ${distance(km)}`} <Rating rating={deal.rating} count={deal.rating_count} /></p>
         {next && <p className="font-semibold">{next.text}</p>}
         <p className="text-plum-soft">Pickup: {pickupTime(deal.pickup_start, deal.pickup_end)}</p>
       </Link>

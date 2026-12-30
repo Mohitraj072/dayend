@@ -7,6 +7,12 @@ export const HOME: Record<Role, string> = { customer: '/deals', owner: '/shop', 
 /** The login page, which brings the person back here afterwards. */
 export const loginLink = (path: string) => `/login?next=${encodeURIComponent(path)}`
 
+/** Where to go after logging in. Only addresses inside DayEnd, never a link to another website. */
+export function safeNext(params: URLSearchParams) {
+  const next = params.get('next')
+  return next !== null && /^\/[a-z0-9]/i.test(next) ? next : null
+}
+
 function Waiting() {
   const { state, retry, logOut } = useAuth()
   if (state.status === 'error') {
@@ -42,10 +48,7 @@ export function GuestOnly() {
   const { state } = useAuth()
   const [params] = useSearchParams()
   if (state.status === 'signedIn') {
-    const next = params.get('next')
-    // Only follow addresses inside DayEnd, never a link to another website.
-    const safe = next !== null && /^\/[a-z0-9]/i.test(next)
-    return <Navigate to={safe ? next : HOME[state.profile.role]} replace />
+    return <Navigate to={safeNext(params) ?? HOME[state.profile.role]} replace />
   }
   if (state.status !== 'signedOut') return <Waiting />
   return <Outlet />

@@ -57,7 +57,7 @@
 
 /* A yellow price sticker standing on the map. The map moves the button, so only the inside may change size. */
 .map-pin {
-  @apply z-1 aria-pressed:z-2;
+  @apply z-1 font-sans aria-pressed:z-2;
 }
 .map-pin span {
   @apply relative mb-2 block rounded-xl bg-sticker px-3 py-1 text-lg font-semibold text-plum tabular-nums;

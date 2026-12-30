@@ -16,8 +16,9 @@ DEAL = """
            l.quantity_left, l.pickup_start, l.pickup_end, l.best_before,
            s.id as shop_id, s.name as shop_name, s.address as shop_address, s.latitude, s.longitude,
            s.kind = 'sample' as is_sample,
+           r.rating, coalesce(r.rating_count, 0) as rating_count,
            (l.is_active and l.quantity_left > 0 and l.pickup_end > now()) as available
-    from listings l join shops s on s.id = l.shop_id
+    from listings l join shops s on s.id = l.shop_id left join shop_ratings r on r.shop_id = s.id
     where s.status = 'approved' and s.kind <> 'demo'
 """
 
@@ -28,11 +29,16 @@ ORDER = """
            case when o.status in ('paid', 'collected') then o.pickup_code end as pickup_code,
            p.status as payment_status,
            l.title, l.image_url, l.is_veg, l.pickup_start, l.pickup_end, l.best_before,
-           s.name as shop_name, s.address as shop_address, s.latitude, s.longitude, s.kind = 'sample' as is_sample
+           s.id as shop_id, s.name as shop_name, s.address as shop_address, s.latitude, s.longitude,
+           s.kind = 'sample' as is_sample, v.stars as my_stars, coalesce(v.tags, '{}') as my_tags
     from orders o join listings l on l.id = o.listing_id join shops s on s.id = l.shop_id
-    left join payments p on p.order_id = o.id
+    left join payments p on p.order_id = o.id left join reviews v on v.order_id = o.id
     where o.customer_id = %s
 """
+
+ON_SALE = " and l.is_active and l.quantity_left > 0 and l.pickup_end > now()"
+
+TAGS = {"fresh", "good_value", "big_portion", "friendly", "easy_to_find"}
 
 PROBLEMS = {
     "NOT_AVAILABLE": "Someone just took this, or there are fewer left than you chose.",
@@ -57,8 +63,7 @@ def list_deals():
     release_unpaid()
     db().one("select refresh_samples()")
     return jsonify(db().all(
-        DEAL + """ and l.is_active and l.quantity_left > 0 and l.pickup_end > now()
-                   order by s.kind = 'sample', l.pickup_end, l.created_at limit 200"""))
+        DEAL + ON_SALE + " order by s.kind = 'sample', l.pickup_end, l.created_at limit 200"))
 
 
 @customer.get("/deals/<uuid:deal_id>")
@@ -68,6 +73,50 @@ def get_deal(deal_id):
     if deal is None:
         abort(404, "This deal is no longer on DayEnd.")
     return jsonify(deal)
+
+
+# ---------- Bakeries and favourites ----------
+
+@customer.get("/bakeries/<uuid:shop_id>")
+def get_bakery(shop_id):
+    """A bakery's public page: who they are, what customers think, and what is on sale."""
+    shop = db().one(
+        """select s.id, s.name, s.address, s.latitude, s.longitude, s.kind = 'sample' as is_sample,
+                  r.rating, coalesce(r.rating_count, 0) as rating_count
+           from shops s left join shop_ratings r on r.shop_id = s.id
+           where s.id = %s and s.status = 'approved' and s.kind <> 'demo'""", [shop_id])
+    if shop is None:
+        abort(404, "This bakery is not on DayEnd.")
+    release_unpaid()
+    shop["tags"] = db().all(
+        """select tag, count(*)::int as count from reviews, unnest(tags) as tag
+           where shop_id = %s group by tag order by count(*) desc, tag""", [shop_id])
+    shop["deals"] = db().all(DEAL + ON_SALE + " and s.id = %s order by l.pickup_end, l.created_at", [shop_id])
+    return jsonify(shop)
+
+
+@customer.get("/favourites")
+@role_required("customer")
+def list_favourites():
+    return jsonify(db().all(
+        """select s.id, s.name from favourites f join shops s on s.id = f.shop_id
+           where f.customer_id = %s and s.status = 'approved' order by s.name""", [g.user_id]))
+
+
+@customer.put("/bakeries/<uuid:shop_id>/favourite")
+@role_required("customer")
+def set_favourite(shop_id):
+    """Sending the same answer twice is safe, so a double tap cannot undo itself."""
+    wanted = validate.yes_no(validate.body(), "is_favourite", "favourite")
+    if not wanted:
+        db().one("delete from favourites where customer_id = %s and shop_id = %s returning shop_id",
+                 [g.user_id, shop_id])
+    elif db().one("select id from shops where id = %s and status = 'approved' and kind <> 'demo'", [shop_id]) is None:
+        abort(404, "This bakery is not on DayEnd.")
+    else:
+        db().one("""insert into favourites (customer_id, shop_id) values (%s, %s)
+                    on conflict do nothing returning shop_id""", [g.user_id, shop_id])
+    return list_favourites()
 
 
 # ---------- Orders ----------
@@ -123,6 +172,28 @@ def cancel(order_id):
     find_order(order_id)  # stops with 404 if it is not theirs
     if not db().one("select cancel_order(%s, %s) as ok", [g.user_id, order_id])["ok"]:
         abort(409, "This order can no longer be cancelled.")
+    return jsonify(find_order(order_id))
+
+
+@customer.put("/orders/<uuid:order_id>/review")
+@role_required("customer")
+def review(order_id):
+    """Rate an order. Only someone who bought and collected the food can do this, once per order."""
+    data = validate.body()
+    stars = validate.whole_number(data, "stars", "Stars", 1, 5)
+    tags = data.get("tags", [])
+    if not isinstance(tags, list) or not all(isinstance(tag, str) and tag in TAGS for tag in tags):
+        abort(400, "Choose only from the reasons shown.")
+    saved = db().one(
+        """insert into reviews (order_id, customer_id, shop_id, stars, tags)
+           select o.id, o.customer_id, l.shop_id, %s, %s from orders o join listings l on l.id = o.listing_id
+           where o.id = %s and o.customer_id = %s and o.status = 'collected'
+           on conflict (order_id) do update set stars = excluded.stars, tags = excluded.tags, updated_at = now()
+           returning order_id""",
+        [stars, sorted(set(tags)), order_id, g.user_id])
+    if saved is None:
+        find_order(order_id)  # stops with 404 if it is not theirs
+        abort(409, "You can rate an order after you collect it.")
     return jsonify(find_order(order_id))
 
 

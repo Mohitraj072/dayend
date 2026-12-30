@@ -32,7 +32,7 @@ export function Orders() {
                 <FoodPhoto url={order.image_url} className="aspect-square w-full rounded-2xl" />
                 <div className="min-w-0">
                   <h2 className="break-words text-2xl group-hover:underline">{order.quantity} × {order.title}</h2>
-                  <p className="font-semibold">{STATUS[order.status]}</p>
+                  <p className="font-semibold">{STATUS[order.status]}{order.status === 'collected' && (order.my_stars ? `. You gave ${order.my_stars} out of 5` : '. Tell us how it was')}</p>
                   <p className="text-base text-plum-soft">{order.shop_name}, {rupees(order.total_paise)}</p>
                   <p className="text-base text-plum-soft">Pickup: {pickupTime(order.pickup_start, order.pickup_end)}</p>
                 </div>

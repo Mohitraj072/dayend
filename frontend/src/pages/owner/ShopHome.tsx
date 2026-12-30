@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { FoodPhoto } from '../../components/FoodPhoto'
 import { Loading } from '../../components/Loading'
 import { PriceTag } from '../../components/PriceTag'
+import { Rating } from '../../components/Rating'
 import { VegMark } from '../../components/VegMark'
 import { api, useApi } from '../../lib/api'
 import { pickupTime, rupees, type Item, type Shop, type ShopOrder } from '../../lib/shop'
@@ -142,6 +143,7 @@ export function ShopHome() {
       <div className="flex flex-wrap items-end justify-between gap-5">
         <div className="min-w-0">
           <h1 className="text-5xl break-words sm:text-7xl">{shop.data.name}</h1>
+          {shop.data.rating !== null && <p className="mt-2 text-lg"><Rating rating={shop.data.rating} count={shop.data.rating_count} /></p>}
           <button className="mt-2 text-base link" onClick={() => setEditing(true)}>Edit bakery details</button>
         </div>
         <div className="flex flex-wrap gap-3">

@@ -4,6 +4,7 @@ import { GuestOnly, RequireRole } from './auth/guards'
 import { Footer } from './components/Footer'
 import { Header } from './components/Header'
 import { Loading } from './components/Loading'
+import { BakeryPage } from './pages/customer/BakeryPage'
 import { DealPage } from './pages/customer/DealPage'
 import { Deals } from './pages/customer/Deals'
 import { Orders } from './pages/customer/Orders'
@@ -37,6 +38,7 @@ export function App() {
           <Route path="/" element={<Landing />} />
           <Route path="/deals" element={<Deals />} />
           <Route path="/deals/:id" element={<DealPage />} />
+          <Route path="/bakeries/:id" element={<BakeryPage />} />
           <Route element={<GuestOnly />}>
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<SignUp />} />
