@@ -29,8 +29,10 @@ export function Header() {
           {signedIn && state.profile.role === 'customer' && <NavLink className={item} to="/orders" viewTransition>My orders</NavLink>}
           {signedIn && state.profile.role === 'owner' && (
             <>
-              <NavLink className={item} to="/shop" end viewTransition>Bakery</NavLink>
+              {/* No room on phones, where the DayEnd name leads to the same page. */}
+              <NavLink className={`${item} max-sm:hidden`} to="/shop" end viewTransition>Bakery</NavLink>
               <NavLink className={item} to="/shop/sales" viewTransition>Sales</NavLink>
+              <NavLink className={item} to="/shop/forecast" viewTransition>Forecast</NavLink>
             </>
           )}
           {signedIn && (

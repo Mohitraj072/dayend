@@ -1,6 +1,10 @@
 """The sales page of a bakery. Every query is limited to the owner's own shop."""
+from collections import defaultdict
+from datetime import timedelta
+
 from flask import Blueprint, abort, current_app, g, jsonify, request
 
+from . import forecast
 from .auth import role_required
 
 sales = Blueprint("sales", __name__)
@@ -62,3 +66,34 @@ def overview():
         group by lower(trim(l.title)) order by earned_paise desc, listed desc limit 20""", values)
 
     return jsonify(days=days, totals=totals, daily=daily, hours=hours, items=items)
+
+
+@sales.get("/forecast")
+@role_required("owner")
+def next_evening():
+    """What will probably be left over on the bakery's next evening."""
+    # Same name on the same evening is one item. Listings stopped before anyone bought are
+    # usually mistakes, so they do not count.
+    rows = current_app.extensions["db"].all("""
+        select lower(trim(l.title)) as item, (l.pickup_start at time zone 'Asia/Kolkata')::date as day,
+               sum(l.quantity_total)::int as quantity, (array_agg(l.id order by l.created_at desc))[1] as latest_id,
+               max(trim(l.title)) as title, (array_agg(l.image_url order by l.created_at desc))[1] as image_url,
+               (now() at time zone 'Asia/Kolkata')::date as today
+        from listings l join shops s on s.id = l.shop_id
+        where s.owner_id = %s and (l.is_active or l.quantity_left < l.quantity_total)
+          and l.pickup_start between now() - interval '180 days' and now() + interval '1 day'
+        group by 1, 2 order by 2""", [g.user_id])
+
+    history, details = defaultdict(dict), {}
+    for row in rows:
+        history[row["item"]][row["day"]] = row["quantity"]
+        details[row["item"]] = {name: row[name] for name in ("title", "image_url", "latest_id")}
+    today = rows[0]["today"] if rows else None
+    evenings = sorted({row["day"] for row in rows})
+    # Once tonight's food is listed, the baker already knows. The next question is tomorrow.
+    day = today + timedelta(days=1) if today in evenings else today
+    result = forecast.predict(history, day) if day else None
+    if result is None:
+        return jsonify(ready=False, evenings_so_far=len(evenings), evenings_needed=forecast.MIN_SHOP)
+    result["items"] = [{**one, **details[one["item"]]} for one in result["items"]]
+    return jsonify(ready=True, day=day.isoformat(), is_today=day == today, **result)

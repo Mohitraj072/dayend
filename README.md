@@ -20,7 +20,7 @@ A full-stack student project: React and TypeScript, Flask, and PostgreSQL.
 
 **Customers** browse tonight's deals in a list or on a live map, filter by veg and price, reserve food for 10 minutes, pay, collect with a QR code, rate the food, and save favourite bakeries.
 
-**Bakeries** list leftover food with a photo and pickup time, can let the price fall by itself through the evening, see paid orders, scan the customer's code to hand the food over, and see what they earned, when people order and what sells.
+**Bakeries** list leftover food with a photo and pickup time, can let the price fall by itself through the evening, see paid orders, scan the customer's code to hand the food over, and see what they earned, when people order, what sells, and how much will probably be left over next.
 
 **Admins** approve or suspend bakeries, send refunds, and see how much food was saved.
 
@@ -40,7 +40,7 @@ flowchart LR
 | Part | Technology |
 |---|---|
 | Frontend | React, TypeScript, Vite, Tailwind CSS, Three.js, MapLibre |
-| Backend | Flask, psycopg |
+| Backend | Flask, psycopg, NumPy |
 | Database, login, photos | Supabase (PostgreSQL) |
 | Tests | pytest, Vitest, GitHub Actions |
 
@@ -58,6 +58,26 @@ flowchart LR
 - **A public demo that strangers can use.** Each visitor gets a separate temporary account and a private bakery that nobody else can see. Demo accounts cannot order from real bakeries or upload pictures, and they are deleted after 3 days.
 - **3D home page.** The food is built from code with Three.js, so no 3D model files are downloaded. The scene loads after the text, pauses when it is off screen, and uses fewer triangles on phones. People who ask for reduced motion, or whose browser has no WebGL, get a still version.
 - **Privacy.** Distance is calculated in the browser, so a customer's location is never sent to our server. The map pictures come from OpenFreeMap, which can see which area is being viewed. Photos are redrawn before upload, which removes hidden GPS data.
+
+## Predicting leftovers
+
+Bakeries bake too much because they cannot tell how much will be left. After 28 evenings, DayEnd predicts it for each item.
+
+The prediction is the average of three guesses: a **ridge regression** written with NumPy (`backend/app/forecast.py`), the same weekday last week, and the average of the last 7 evenings. The regression uses the weekday, recent sales and the item's usual level. Averaging was better than the regression alone for bakeries with only a few weeks of history.
+
+**Tested on real sales.** DayEnd has no real history yet, so the method was tested on [21 months of sales from a French bakery](https://www.kaggle.com/datasets/matthieugimbert/french-bakery-daily-sales). The settings were tuned on 2021. These results are for January to September 2022, and each prediction uses only the days before it.
+
+| Average error, in items | 20 items | 4 items, 9 weeks of history |
+|---|---|---|
+| **DayEnd** | **7.1** | **6.8** |
+| Same day last week | 8.6 | 8.0 |
+| Average of the last 7 days | 8.5 | 8.0 |
+
+DayEnd's error is 15 to 17% smaller than repeating last week's number. For the small bakeries, the real number was inside the range shown 85% of the time.
+
+What this does not prove: the data records what was sold, not what was left over, and it is one bakery in France. The first comparison of model types also looked at 2022; only the settings and the averaging were chosen on 2021 alone. The model does not know about holidays or weather. Each bakery sees the prediction's error on its own evenings, next to the error of last week's number.
+
+To repeat the test, download the data and run `python ml/evaluate.py "Bakery sales.csv"`.
 
 ## Run it on Windows
 

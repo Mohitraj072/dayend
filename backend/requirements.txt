@@ -6,4 +6,5 @@ pyjwt==2.15.1
 cryptography==51.0.1
 python-dotenv==1.2.5
 gunicorn==27.0.1
+numpy==2.5.3
 pytest==9.2.0

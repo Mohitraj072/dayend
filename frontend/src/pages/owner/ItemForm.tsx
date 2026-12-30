@@ -21,7 +21,7 @@ function usualPickup() {
   return { start: toInput(start), end: toInput(end) }
 }
 
-function Form({ source, editing }: { source?: Item; editing: boolean }) {
+function Form({ source, editing, amount }: { source?: Item; editing: boolean; amount: string | null }) {
   const navigate = useNavigate()
   const { state } = useAuth()
   const [usual] = useState(usualPickup)
@@ -32,7 +32,7 @@ function Form({ source, editing }: { source?: Item; editing: boolean }) {
   const [sale, setSale] = useState(source ? String(source.sale_price_paise / 100) : '')
   const [falls, setFalls] = useState(source ? source.lowest_price_paise !== null : false)
   const [lowest, setLowest] = useState(source?.lowest_price_paise ? String(source.lowest_price_paise / 100) : '')
-  const [quantity, setQuantity] = useState(source ? String(source.quantity_total) : '')
+  const [quantity, setQuantity] = useState(amount ?? (source ? String(source.quantity_total) : ''))
   const [start, setStart] = useState(editing && source ? toInput(new Date(source.pickup_start)) : usual.start)
   const [end, setEnd] = useState(editing && source ? toInput(new Date(source.pickup_end)) : usual.end)
   const [bestBefore, setBestBefore] = useState(editing && source ? toInput(new Date(source.best_before)) : '')
@@ -162,12 +162,12 @@ function Form({ source, editing }: { source?: Item; editing: boolean }) {
   )
 }
 
-/** /shop/items/new, /shop/items/new?copy=ID and /shop/items/ID */
+/** /shop/items/new, /shop/items/new?copy=ID (the forecast adds &quantity=9) and /shop/items/ID */
 export function ItemForm() {
   const { id } = useParams()
   const [params] = useSearchParams()
   const from = id ?? params.get('copy')
   const { data, error, reload } = useApi<Item>(from ? `/shop/items/${encodeURIComponent(from)}` : null)
   if (from && !data) return <Loading error={error} retry={reload} />
-  return <Form key={from ?? 'new'} source={data} editing={Boolean(id)} />
+  return <Form key={from ?? 'new'} source={data} editing={Boolean(id)} amount={params.get('quantity')} />
 }

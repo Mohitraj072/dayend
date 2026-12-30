@@ -8,6 +8,19 @@ export type Sales = {
   items: { title: string; image_url: string | null; listed: number; sold: number; earned_paise: number }[]
 }
 
+export type Forecast =
+  | { ready: false; evenings_so_far: number; evenings_needed: number }
+  | {
+      ready: true
+      day: string
+      is_today: boolean
+      items: { item: string; title: string; image_url: string | null; latest_id: string; expected: number; low: number; high: number }[]
+      /** How many items the prediction, and last week's number, were wrong by on average. */
+      error: number
+      error_last_week: number
+      evenings: { day: string; actual: number; guess: number }[]
+    }
+
 export type Bar = { key: string; label: string; short: string; value: number; text: string }
 
 /** A round number for the top of the chart, just above the tallest bar. */
@@ -19,6 +32,9 @@ export function roundTop(value: number) {
 
 const date = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 const weekday = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+
+/** "2026-12-31" becomes "Thu, 31 Dec". */
+export const dayName = (day: string) => weekday.format(new Date(day))
 
 /** One bar for each day, or for each week when 91 bars would be too thin to read. */
 export function earningBars(daily: Sales['daily']): Bar[] {
