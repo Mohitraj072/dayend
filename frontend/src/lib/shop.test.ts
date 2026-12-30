@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { distanceKm, mapLink, pickupTime, rupees, toInput } from './shop'
+import { bakeriesOf, distanceKm, mapLink, nextDrop, pickupTime, rupees, toInput, type Deal } from './shop'
 
 // Different computers use different kinds of spaces in dates and prices.
 const plain = (text: string) => text.replace(/\s/g, ' ')
@@ -34,6 +34,31 @@ describe('pickupTime', () => {
   it('says Today', () => expect(plain(pickupTime(at(28, 19), at(28, 21)))).toMatch(/^Today, 7:00 pm to 9:00 pm$/i))
   it('names the next day when pickup passes midnight', () =>
     expect(plain(pickupTime(at(28, 23), at(29, 1)))).toMatch(/^Today, 11:00 pm to Tue, 29 Dec, 1:00 am$/i))
+})
+
+describe('nextDrop', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 11, 28, 18, 10))
+  })
+  afterEach(() => vi.useRealTimers())
+
+  const step = (hour: number, minute: number, price_paise: number) =>
+    ({ at: new Date(2026, 11, 28, hour, minute).toISOString(), price_paise })
+
+  it('finds the next lower price', () =>
+    expect(plain(nextDrop([step(18, 0, 10000), step(18, 30, 9500), step(19, 0, 9000)])!.text)).toMatch(/^Drops to ₹95 at 6:30 pm$/i))
+  it('ignores the first price, which is not a drop', () => expect(nextDrop([step(19, 0, 10000)])).toBeNull())
+  it('is null after the last drop and for fixed prices', () => {
+    expect(nextDrop([step(17, 0, 10000), step(17, 30, 9500)])).toBeNull()
+    expect(nextDrop(null)).toBeNull()
+  })
+})
+
+it('bakeriesOf groups deals and leaves out bakeries with no location', () => {
+  const deal = (id: string, shop_id: string, latitude: number | null) => ({ deal: { id, shop_id, latitude, longitude: 77.5 } as Deal, km: null })
+  const found = bakeriesOf([deal('1', 'a', 12.9), deal('2', 'b', null), deal('3', 'a', 12.9)])
+  expect(found.map((b) => [b.id, b.deals.length])).toEqual([['a', 2]])
 })
 
 describe('mapLink', () => {

@@ -1,13 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { useAuth } from '../../auth/AuthProvider'
 import { loginLink } from '../../auth/guards'
 import { FoodPhoto } from '../../components/FoodPhoto'
 import { Loading } from '../../components/Loading'
+import { PriceEvening } from '../../components/PriceEvening'
 import { PriceTag } from '../../components/PriceTag'
 import { VegMark } from '../../components/VegMark'
 import { api, useApi } from '../../lib/api'
-import { dateAndTime, mapLink, pickupTime, rupees, type Deal, type Order } from '../../lib/shop'
+import { dateAndTime, mapLink, nextDrop, pickupTime, rupees, type Deal, type Order } from '../../lib/shop'
 
 function Reserve({ deal, refresh }: { deal: Deal; refresh: () => void }) {
   const { state } = useAuth()
@@ -50,7 +51,7 @@ function Reserve({ deal, refresh }: { deal: Deal; refresh: () => void }) {
       <button className="btn btn-main mt-6 min-h-14 w-full text-lg" disabled={busy || state.status !== 'signedIn'} onClick={reserve}>
         {busy ? 'Reserving…' : `Reserve for ${rupees(quantity * deal.sale_price_paise)}`}
       </button>
-      <p className="mt-2 text-base text-plum-soft">We hold it for 10 minutes while you pay.</p>
+      <p className="mt-2 text-base text-plum-soft">We hold it at this price for 10 minutes while you pay.</p>
       {error && <p role="alert" className="mt-2 font-semibold text-alarm">{error}</p>}
     </div>
   )
@@ -62,6 +63,15 @@ export function DealPage() {
   // The list already knows this deal, so show it at once and refresh it quietly.
   const known = (useLocation().state as { deal?: Deal } | null)?.deal
   const deal = data ?? (known?.id === id && !error ? known : undefined)
+  // Fetch the new price just after it falls.
+  const dropsAt = nextDrop(deal?.price_steps ?? null)?.at
+  useEffect(() => {
+    if (!dropsAt) return
+    const wait = dropsAt - Date.now() + 1000
+    if (wait > 24 * 60 * 60_000) return
+    const timer = setTimeout(reload, wait)
+    return () => clearTimeout(timer)
+  }, [dropsAt, reload])
   if (!deal) return <Loading error={error} retry={reload} />
 
   return (
@@ -74,6 +84,7 @@ export function DealPage() {
         <div className="lg:py-6">
           <h1 className="flex items-start gap-3 text-5xl sm:text-6xl"><VegMark veg={deal.is_veg} /><span className="min-w-0 break-words">{deal.title}</span></h1>
           <div className="mt-6"><PriceTag large sale={deal.sale_price_paise} original={deal.original_price_paise} /></div>
+          {deal.price_steps && deal.available && <PriceEvening steps={deal.price_steps} end={deal.pickup_end} />}
           {deal.description && <p className="mt-6 whitespace-pre-line break-words text-lg">{deal.description}</p>}
           <dl className="mt-7 grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 border-y border-line py-6">
             <dt className="font-semibold">Pickup</dt>

@@ -18,9 +18,9 @@ A full-stack student project: React and TypeScript, Flask, and PostgreSQL.
 
 ## What it does
 
-**Customers** browse tonight's deals without an account, filter by veg and price, reserve food for 10 minutes, pay, and collect with a QR code.
+**Customers** browse tonight's deals in a list or on a live map, filter by veg and price, reserve food for 10 minutes, pay, and collect with a QR code.
 
-**Bakeries** list leftover food with a photo and pickup time, see paid orders, and scan the customer's code to hand the food over.
+**Bakeries** list leftover food with a photo and pickup time, can let the price fall by itself through the evening, see paid orders, and scan the customer's code to hand the food over.
 
 **Admins** approve or suspend bakeries, send refunds, and see how much food was saved.
 
@@ -39,7 +39,7 @@ flowchart LR
 
 | Part | Technology |
 |---|---|
-| Frontend | React, TypeScript, Vite, Tailwind CSS, Three.js |
+| Frontend | React, TypeScript, Vite, Tailwind CSS, Three.js, MapLibre |
 | Backend | Flask, psycopg |
 | Database, login, photos | Supabase (PostgreSQL) |
 | Tests | pytest, Vitest, GitHub Actions |
@@ -48,13 +48,14 @@ flowchart LR
 
 - **Two people want the last cake.** Checking and reducing the stock is one SQL `UPDATE`. A test sends 20 buyers at the same moment and exactly one succeeds.
 - **Someone reserves and disappears.** Unpaid orders expire after 10 minutes and the food goes back on sale. Each customer can hold two unpaid orders at most.
+- **The price drops while someone is paying.** Bakeries can let a price fall every 30 minutes. One SQL function works out the price whenever it is needed, so no background job can fail or run twice. Reserving copies the price into the order, so a customer pays what they reserved at.
 - **A browser claims "I paid".** The server believes only a valid HMAC signature. Repeated messages change nothing, and late payments are marked for a refund.
 - **Someone changes an ID in the address.** Every query is limited to the logged-in person's own shop or orders, and roles come from the database, never from the browser.
 - **A direct attack on the database.** Row Level Security is on for every table, with no public access. Only the Flask API can read or write.
 - **A bakery edits its details during review.** Approval works only on the exact details the admin saw.
 - **A public demo that strangers can use.** Each visitor gets a separate temporary account and a private bakery that nobody else can see. Demo accounts cannot order from real bakeries or upload pictures, and they are deleted after 3 days.
 - **3D home page.** The food is built from code with Three.js, so no 3D model files are downloaded. The scene loads after the text, pauses when it is off screen, and uses fewer triangles on phones. People who ask for reduced motion, or whose browser has no WebGL, get a still version.
-- **Privacy.** Distance is calculated in the browser, so a customer's location is never sent to the server. Photos are redrawn before upload, which removes hidden GPS data.
+- **Privacy.** Distance is calculated in the browser, so a customer's location is never sent to our server. The map pictures come from OpenFreeMap, which can see which area is being viewed. Photos are redrawn before upload, which removes hidden GPS data.
 
 ## Run it on Windows
 
@@ -81,6 +82,7 @@ npm test
 
 - Online payment is a demo.
 - Email addresses are not confirmed yet, because that needs a separate email service.
+- Bakeries that are very close together overlap on the map until you zoom in.
 - The bakeries marked **Sample** are invented, so there is always something to try.
 
 Built by [Mohit Raj](https://github.com/Mohitraj072) with the help of Claude, an AI assistant.

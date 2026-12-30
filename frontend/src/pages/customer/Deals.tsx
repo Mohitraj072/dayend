@@ -1,8 +1,13 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router'
+import { BakeryPanel } from '../../components/BakeryPanel'
 import { DealTile, DealTileSkeleton } from '../../components/DealTile'
 import { Loading, Waking } from '../../components/Loading'
 import { useApi } from '../../lib/api'
-import { distanceKm, type Deal, type Point } from '../../lib/shop'
+import { bakeriesOf, distanceKm, type Deal, type Point } from '../../lib/shop'
+
+// The map engine is large, so it loads only when someone opens the map.
+const BakeryMap = lazy(() => import('../../components/BakeryMap'))
 
 function howFar(deal: Deal, me: Point | null) {
   if (!me || deal.latitude === null || deal.longitude === null) return null
@@ -11,6 +16,9 @@ function howFar(deal: Deal, me: Point | null) {
 
 export function Deals() {
   const { data, error, reload } = useApi<Deal[]>('/deals')
+  const [params, setParams] = useSearchParams()
+  const onMap = params.get('view') === 'map' // in the address, so Back and sharing work
+  const [chosen, setChosen] = useState<string>()
   const [vegOnly, setVegOnly] = useState(false)
   const [maxPrice, setMaxPrice] = useState('')
   const [me, setMe] = useState<Point | null>(null)
@@ -60,12 +68,24 @@ export function Deals() {
   // The server already sends the deals that end soonest first.
   if (me) shown.sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity) || 0)
 
+  const bakeries = bakeriesOf(shown)
+  const bakery = bakeries.find((one) => one.id === chosen) ?? bakeries[0]
+  const unplaced = shown.filter(({ deal }) => deal.latitude === null).length
+
   return (
     <main className="mx-auto w-full max-w-7xl px-5 py-10 md:py-14">
       <h1 className="text-5xl sm:text-7xl">Tonight's deals</h1>
 
       {data.length > 0 && (
         <div className="mt-8 flex flex-wrap items-center gap-3">
+          <div className="flex rounded-full bg-mist p-1 font-semibold" role="group" aria-label="Show deals as">
+            {[false, true].map((map) => (
+              <button key={String(map)} aria-pressed={onMap === map} onClick={() => setParams(map ? { view: 'map' } : {}, { preventScrollReset: true })}
+                className="min-h-10 rounded-full px-5 transition-colors aria-pressed:bg-plum aria-pressed:text-white">
+                {map ? 'Map' : 'List'}
+              </button>
+            ))}
+          </div>
           <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-5 font-semibold shadow-[inset_0_0_0_1.5px_var(--color-line)] transition-colors has-checked:bg-plum has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-plum">
             <input type="checkbox" className="sr-only" checked={vegOnly} onChange={(e) => setVegOnly(e.target.checked)} />
             Veg only
@@ -96,7 +116,25 @@ export function Deals() {
         </p>
       )}
 
-      {shown.length > 0 ? (
+      {onMap && bakery ? (
+        <div className="mt-8 grid items-start gap-8 lg:grid-cols-[1.7fr_1fr]">
+          <div className="h-[58svh] min-h-90 overflow-hidden rounded-3xl bg-mist lg:h-[70svh]">
+            <Suspense fallback={<div className="skeleton h-full" role="status" aria-label="Loading the map" />}>
+              <BakeryMap bakeries={bakeries} chosen={bakery.id} onChoose={setChosen} me={me} />
+            </Suspense>
+          </div>
+          <div>
+            <BakeryPanel bakery={bakery} />
+            {unplaced > 0 && (
+              <p className="mt-5 text-plum-soft">
+                {unplaced === 1 ? '1 deal is' : `${unplaced} deals are`} not on the map, because the bakery has not added its location. See the list.
+              </p>
+            )}
+          </div>
+        </div>
+      ) : onMap && shown.length > 0 ? (
+        <p className="mt-10 rounded-3xl bg-mist px-8 py-14 text-xl">These bakeries have not added their location yet. Press List to see the deals.</p>
+      ) : shown.length > 0 ? (
         <ul className="mt-10 grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
           {shown.map(({ deal, km }) => <DealTile key={deal.id} deal={deal} km={km} heading="h2" />)}
         </ul>

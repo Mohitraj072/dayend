@@ -30,6 +30,8 @@ function Form({ source, editing }: { source?: Item; editing: boolean }) {
   const [veg, setVeg] = useState<'yes' | 'no' | ''>(source ? (source.is_veg ? 'yes' : 'no') : '')
   const [original, setOriginal] = useState(source ? String(source.original_price_paise / 100) : '')
   const [sale, setSale] = useState(source ? String(source.sale_price_paise / 100) : '')
+  const [falls, setFalls] = useState(source ? source.lowest_price_paise !== null : false)
+  const [lowest, setLowest] = useState(source?.lowest_price_paise ? String(source.lowest_price_paise / 100) : '')
   const [quantity, setQuantity] = useState(source ? String(source.quantity_total) : '')
   const [start, setStart] = useState(editing && source ? toInput(new Date(source.pickup_start)) : usual.start)
   const [end, setEnd] = useState(editing && source ? toInput(new Date(source.pickup_end)) : usual.end)
@@ -56,7 +58,9 @@ function Form({ source, editing }: { source?: Item; editing: boolean }) {
     setError('')
     if (state.status !== 'signedIn') return
     if (Number(sale) >= Number(original)) return setError('The DayEnd price must be lower than the usual price.')
+    if (falls && Number(lowest) >= Number(sale)) return setError('The lowest price must be lower than the DayEnd price.')
     if (end <= start) return setError('Pickup must end after it starts.')
+    if (falls && new Date(end).getTime() - new Date(start).getTime() < 60 * 60_000) return setError('A falling price needs a pickup time of at least 1 hour.')
     if (bestBefore < end) return setError('The food must be good to eat until pickup ends. Check the best before time.')
     setBusy(true)
     try {
@@ -68,6 +72,7 @@ function Form({ source, editing }: { source?: Item; editing: boolean }) {
         is_veg: veg === 'yes',
         original_price_paise: toPaise(original),
         sale_price_paise: toPaise(sale),
+        lowest_price_paise: falls ? toPaise(lowest) : null,
         quantity_total: Number(quantity),
         pickup_start: new Date(start).toISOString(),
         pickup_end: new Date(end).toISOString(),
@@ -118,6 +123,22 @@ function Form({ source, editing }: { source?: Item; editing: boolean }) {
           </div>
           {off > 0 && off < 100 && Number(sale) > 0 && (
             <p className="mt-2 text-base">Customers pay {rupees(toPaise(sale))} and save {off}%.</p>
+          )}
+        </div>
+
+        <div className="rounded-3xl bg-mist px-5 py-5">
+          <label className="flex cursor-pointer items-center gap-3 font-semibold">
+            <input type="checkbox" className="size-5 shrink-0 accent-plum" aria-describedby="falls-hint" checked={falls} onChange={(e) => setFalls(e.target.checked)} />
+            Lower the price through the evening
+          </label>
+          <p id="falls-hint" className="mt-1 text-base text-plum-soft sm:pl-8">
+            It starts at the DayEnd price and falls every 30 minutes. The last half hour has the lowest price.
+          </p>
+          {falls && (
+            <div className="mt-4 max-w-56">
+              <Field label="Lowest price (₹)" type="number" inputMode="decimal" required min={1} max={100000} step={0.01}
+                value={lowest} onChange={(e) => setLowest(e.target.value)} />
+            </div>
           )}
         </div>
 

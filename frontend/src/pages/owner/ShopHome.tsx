@@ -44,7 +44,10 @@ function ItemRow({ item, onChange }: { item: Item; onChange: (item: Item) => voi
       <FoodPhoto url={item.image_url} className="aspect-square w-full rounded-2xl" />
       <div className="min-w-0">
         <h3 className="flex items-start gap-2 text-2xl"><VegMark veg={item.is_veg} /><span className="min-w-0 break-words">{item.title}</span></h3>
-        <div className="mt-1"><PriceTag sale={item.sale_price_paise} original={item.original_price_paise} /></div>
+        <div className="mt-1"><PriceTag sale={item.current_price_paise} original={item.original_price_paise} /></div>
+        {item.lowest_price_paise !== null && (
+          <p className="mt-1">Falls from {rupees(item.sale_price_paise)} to {rupees(item.lowest_price_paise)} during pickup</p>
+        )}
         <p className="mt-1 font-semibold">{state}</p>
         <p className="text-base text-plum-soft">Pickup: {pickupTime(item.pickup_start, item.pickup_end)}</p>
         {error && <p role="alert" className="font-semibold text-alarm">{error}</p>}
@@ -158,6 +161,12 @@ export function ShopHome() {
           <h2 className="text-2xl">{notice[0]}</h2>
           <p>{notice[1]}</p>
         </section>
+      )}
+
+      {shop.data.kind === 'real' && shop.data.latitude === null && (
+        <p className="mt-6 max-w-2xl">
+          Your bakery is not on the customer map yet. Press Edit bakery details at the shop and add your location.
+        </p>
       )}
 
       <OrderList />

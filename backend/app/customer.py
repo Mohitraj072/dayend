@@ -11,8 +11,11 @@ customer = Blueprint("customer", __name__)
 
 DEAL = """
     select l.id, l.title, l.description, l.image_url, l.is_veg, l.original_price_paise,
-           l.sale_price_paise, l.quantity_left, l.pickup_start, l.pickup_end, l.best_before,
-           s.name as shop_name, s.address as shop_address, s.latitude, s.longitude, s.kind = 'sample' as is_sample,
+           price_at(l.sale_price_paise, l.lowest_price_paise, l.pickup_start, l.pickup_end) as sale_price_paise,
+           price_steps(l.sale_price_paise, l.lowest_price_paise, l.pickup_start, l.pickup_end) as price_steps,
+           l.quantity_left, l.pickup_start, l.pickup_end, l.best_before,
+           s.id as shop_id, s.name as shop_name, s.address as shop_address, s.latitude, s.longitude,
+           s.kind = 'sample' as is_sample,
            (l.is_active and l.quantity_left > 0 and l.pickup_end > now()) as available
     from listings l join shops s on s.id = l.shop_id
     where s.status = 'approved' and s.kind <> 'demo'

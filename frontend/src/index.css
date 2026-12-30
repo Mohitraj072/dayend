@@ -55,6 +55,38 @@
   }
 }
 
+/* A yellow price sticker standing on the map. The map moves the button, so only the inside may change size. */
+.map-pin {
+  @apply z-1 aria-pressed:z-2;
+}
+.map-pin span {
+  @apply relative mb-2 block rounded-xl bg-sticker px-3 py-1 text-lg font-semibold text-plum tabular-nums;
+  box-shadow: 0 0 0 2px var(--color-plum);
+  transform-origin: 50% calc(100% + 8px);
+  transition: transform 0.25s var(--ease-soft), background-color 0.2s, color 0.2s;
+}
+.map-pin span::after {
+  content: '';
+  position: absolute;
+  inset: 100% auto auto calc(50% - 7px);
+  border: 7px solid transparent;
+  border-top-color: var(--color-plum);
+}
+.map-pin:hover span {
+  transform: scale(1.08);
+}
+.map-pin[aria-pressed='true'] span {
+  @apply bg-plum text-white;
+  transform: scale(1.2);
+}
+.map-me {
+  @apply size-5 rounded-full border-4 border-white bg-leaf;
+  box-shadow: 0 0 0 2px var(--color-leaf);
+}
+.maplibregl-map {
+  font: inherit;
+}
+
 dialog::backdrop {
   background: rgb(43 15 35 / 0.55);
   backdrop-filter: blur(4px);

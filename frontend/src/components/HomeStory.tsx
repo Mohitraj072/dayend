@@ -66,7 +66,8 @@ export function HomeStory() {
 
     // Scrolling changes these many times a second, so they skip React.
     function onScroll() {
-      const box = track.current!.getBoundingClientRect()
+      if (!track.current) return // the page is already closing
+      const box = track.current.getBoundingClientRect()
       const p = between(0, box.height - innerHeight, -box.top)
       scene?.setProgress(p)
       const leave = between(0.03, 0.16, p)

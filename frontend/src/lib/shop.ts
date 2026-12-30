@@ -16,7 +16,11 @@ export type Item = {
   image_url: string | null
   is_veg: boolean
   original_price_paise: number
+  /** The first price of the evening. */
   sale_price_paise: number
+  /** Null when the price does not fall. */
+  lowest_price_paise: number | null
+  current_price_paise: number
   quantity_total: number
   quantity_left: number
   pickup_start: string
@@ -34,9 +38,12 @@ type Place = {
   is_sample: boolean
 }
 
+export type PriceStep = { at: string; price_paise: number }
+
+/** Here sale_price_paise is the price at this moment. */
 export type Deal = Place &
   Pick<Item, 'id' | 'title' | 'description' | 'image_url' | 'is_veg' | 'original_price_paise' | 'sale_price_paise'
-    | 'quantity_left' | 'pickup_start' | 'pickup_end' | 'best_before'> & { available: boolean }
+    | 'quantity_left' | 'pickup_start' | 'pickup_end' | 'best_before'> & { shop_id: string; available: boolean; price_steps: PriceStep[] | null }
 
 export type Order = Place &
   Pick<Item, 'title' | 'image_url' | 'is_veg' | 'pickup_start' | 'pickup_end' | 'best_before'> & {
@@ -86,7 +93,39 @@ export const dateAndTime = (iso: string) => {
   return `${date.toDateString() === new Date().toDateString() ? 'today' : day.format(date)}, ${time.format(date)}`
 }
 
+export const clock = (iso: string) => time.format(new Date(iso))
+
+/** The next time the price falls: "Drops to ₹85 at 7:30 pm". Null when it will not fall again. */
+export function nextDrop(steps: PriceStep[] | null) {
+  const next = steps?.find((step, i) => i > 0 && Date.parse(step.at) > Date.now())
+  if (!next) return null
+  const today = new Date(next.at).toDateString() === new Date().toDateString()
+  return { at: Date.parse(next.at), text: `Drops to ${rupees(next.price_paise)} ${today ? `at ${clock(next.at)}` : dateAndTime(next.at)}` }
+}
+
 export type Point = { latitude: number; longitude: number }
+
+export const distance = (km: number) => `${km < 1 ? 'under 1' : km.toFixed(1)} km away`
+
+/** A bakery on the map, with everything it is selling. */
+export type Bakery = Point & { id: string; name: string; address: string; is_sample: boolean; km: number | null; deals: Deal[] }
+
+/** Groups deals by bakery. Bakeries that gave no location cannot be on the map. */
+export function bakeriesOf(deals: { deal: Deal; km: number | null }[]) {
+  const all = new Map<string, Bakery>()
+  for (const { deal, km } of deals) {
+    if (deal.latitude === null || deal.longitude === null) continue
+    const bakery = all.get(deal.shop_id)
+    if (bakery) bakery.deals.push(deal)
+    else {
+      all.set(deal.shop_id, {
+        id: deal.shop_id, name: deal.shop_name, address: deal.shop_address, is_sample: deal.is_sample,
+        latitude: deal.latitude, longitude: deal.longitude, km, deals: [deal],
+      })
+    }
+  }
+  return [...all.values()]
+}
 
 /** Straight-line distance in km (haversine formula). */
 export function distanceKm(a: Point, b: Point) {

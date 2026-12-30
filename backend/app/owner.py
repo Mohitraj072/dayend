@@ -12,6 +12,8 @@ owner = Blueprint("owner", __name__)
 
 SHOP_FIELDS = "id, name, address, latitude, longitude, fssai_license, status, kind"
 ITEM_FIELDS = """id, title, description, image_url, is_veg, original_price_paise, sale_price_paise,
+                 lowest_price_paise,
+                 price_at(sale_price_paise, lowest_price_paise, pickup_start, pickup_end) as current_price_paise,
                  quantity_total, quantity_left, pickup_start, pickup_end, best_before, is_active"""
 
 
@@ -113,6 +115,15 @@ def read_item():
     if item["best_before"] < item["end"]:
         abort(400, "The food must be good to eat until pickup ends. Check the best before time.")
 
+    # The price can fall by itself through the evening. Leaving this out keeps one price.
+    item["lowest"] = None
+    if data.get("lowest_price_paise") is not None:
+        item["lowest"] = validate.whole_number(data, "lowest_price_paise", "Lowest price", 100, 10_000_000)
+        if item["lowest"] >= item["sale"]:
+            abort(400, "The lowest price must be lower than the DayEnd price.")
+        if item["end"] - item["start"] < timedelta(hours=1):
+            abort(400, "A falling price needs a pickup time of at least 1 hour.")
+
     # Our own drawings are used by demo bakeries. Everyone else uploads a photo.
     drawing = isinstance(item["image_url"], str) and re.fullmatch(r"/samples/[a-z-]+\.webp", item["image_url"])
     if item["image_url"] is not None and not drawing:
@@ -158,9 +169,10 @@ def add_item():
     saved = db().one(
         f"""
         insert into listings (shop_id, title, description, image_url, is_veg, original_price_paise,
-          sale_price_paise, quantity_total, quantity_left, pickup_start, pickup_end, best_before)
+          sale_price_paise, lowest_price_paise, quantity_total, quantity_left,
+          pickup_start, pickup_end, best_before)
         select id, %(title)s, %(description)s, %(image_url)s, %(is_veg)s, %(original)s,
-          %(sale)s, %(quantity)s, %(quantity)s, %(start)s, %(end)s, %(best_before)s
+          %(sale)s, %(lowest)s, %(quantity)s, %(quantity)s, %(start)s, %(end)s, %(best_before)s
         from shops where owner_id = %(owner)s and status in ('pending', 'approved')
         returning {ITEM_FIELDS}
         """,
@@ -182,7 +194,8 @@ def edit_item(item_id):
         f"""
         update listings set
           title = %(title)s, description = %(description)s, image_url = %(image_url)s,
-          is_veg = %(is_veg)s, original_price_paise = %(original)s, sale_price_paise = %(sale)s,
+          is_veg = %(is_veg)s, original_price_paise = %(original)s,
+          sale_price_paise = %(sale)s, lowest_price_paise = %(lowest)s,
           quantity_left = %(quantity)s - (quantity_total - quantity_left),
           quantity_total = %(quantity)s,
           pickup_start = %(start)s, pickup_end = %(end)s, best_before = %(best_before)s

@@ -1,5 +1,5 @@
 import { Link, useViewTransitionState } from 'react-router'
-import { pickupTime, type Deal } from '../lib/shop'
+import { distance, nextDrop, pickupTime, type Deal } from '../lib/shop'
 import { FoodPhoto } from './FoodPhoto'
 import { PriceTag } from './PriceTag'
 import { VegMark } from './VegMark'
@@ -8,6 +8,7 @@ export function DealTile({ deal, km, heading: Heading = 'h3' }: { deal: Deal; km
   const to = `/deals/${deal.id}`
   // While moving to the deal, this photo grows into the photo on the next page.
   const opening = useViewTransitionState(to)
+  const next = nextDrop(deal.price_steps)
   return (
     <li>
       <Link to={to} state={{ deal }} viewTransition className="group block rounded-3xl">
@@ -25,7 +26,8 @@ export function DealTile({ deal, km, heading: Heading = 'h3' }: { deal: Deal; km
           </Heading>
           <PriceTag sale={deal.sale_price_paise} original={deal.original_price_paise} />
         </div>
-        <p className="mt-1.5">{deal.shop_name}{km !== null && `, ${km < 1 ? 'under 1' : km.toFixed(1)} km away`}</p>
+        <p className="mt-1.5">{deal.shop_name}{km !== null && `, ${distance(km)}`}</p>
+        {next && <p className="font-semibold">{next.text}</p>}
         <p className="text-plum-soft">Pickup: {pickupTime(deal.pickup_start, deal.pickup_end)}</p>
       </Link>
     </li>
