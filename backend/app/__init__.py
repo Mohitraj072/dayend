@@ -16,6 +16,7 @@ from .gateway import choose_gateway
 from .owner import owner
 from .payments import payments
 from .routes import api
+from .sales import sales
 
 
 class JSONProvider(DefaultJSONProvider):
@@ -45,6 +46,7 @@ def create_app(verifier=None):
     app.register_blueprint(customer, url_prefix="/api")
     app.register_blueprint(payments, url_prefix="/api")
     app.register_blueprint(owner, url_prefix="/api/shop")
+    app.register_blueprint(sales, url_prefix="/api/shop/sales")
     app.register_blueprint(admin, url_prefix="/api/admin")
 
     @app.after_request

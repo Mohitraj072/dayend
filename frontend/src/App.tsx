@@ -17,6 +17,7 @@ const OrderPage = lazy(() => import('./pages/customer/OrderPage').then((m) => ({
 const AdminHome = lazy(() => import('./pages/AdminHome').then((m) => ({ default: m.AdminHome })))
 const ShopHome = lazy(() => import('./pages/owner/ShopHome').then((m) => ({ default: m.ShopHome })))
 const ItemForm = lazy(() => import('./pages/owner/ItemForm').then((m) => ({ default: m.ItemForm })))
+const SalesPage = lazy(() => import('./pages/owner/SalesPage').then((m) => ({ default: m.SalesPage })))
 const Scan = lazy(() => import('./pages/owner/Scan').then((m) => ({ default: m.Scan })))
 
 function NotFound() {
@@ -49,6 +50,7 @@ export function App() {
           </Route>
           <Route element={<RequireRole role="owner" />}>
             <Route path="/shop" element={<ShopHome />} />
+            <Route path="/shop/sales" element={<SalesPage />} />
             <Route path="/shop/scan" element={<Scan />} />
             <Route path="/shop/items/new" element={<ItemForm />} />
             <Route path="/shop/items/:id" element={<ItemForm />} />

@@ -20,7 +20,7 @@ A full-stack student project: React and TypeScript, Flask, and PostgreSQL.
 
 **Customers** browse tonight's deals in a list or on a live map, filter by veg and price, reserve food for 10 minutes, pay, collect with a QR code, rate the food, and save favourite bakeries.
 
-**Bakeries** list leftover food with a photo and pickup time, can let the price fall by itself through the evening, see paid orders, and scan the customer's code to hand the food over.
+**Bakeries** list leftover food with a photo and pickup time, can let the price fall by itself through the evening, see paid orders, scan the customer's code to hand the food over, and see what they earned, when people order and what sells.
 
 **Admins** approve or suspend bakeries, send refunds, and see how much food was saved.
 
@@ -50,6 +50,7 @@ flowchart LR
 - **Someone reserves and disappears.** Unpaid orders expire after 10 minutes and the food goes back on sale. Each customer can hold two unpaid orders at most.
 - **The price drops while someone is paying.** Bakeries can let a price fall every 30 minutes. One SQL function works out the price whenever it is needed, so no background job can fail or run twice. Reserving copies the price into the order, so a customer pays what they reserved at.
 - **Fake ratings.** Only someone who paid for and collected an order can rate it, once per order. Ratings use stars and fixed reasons instead of free text, so there are no comments to moderate. The average is always calculated from the ratings, never stored.
+- **Sales after midnight.** The database stores times in UTC, where 12:30 am in India is still the day before. The sales page groups by the Indian date, and a test checks the minutes around midnight.
 - **A browser claims "I paid".** The server believes only a valid HMAC signature. Repeated messages change nothing, and late payments are marked for a refund.
 - **Someone changes an ID in the address.** Every query is limited to the logged-in person's own shop or orders, and roles come from the database, never from the browser.
 - **A direct attack on the database.** Row Level Security is on for every table, with no public access. Only the Flask API can read or write.

@@ -27,6 +27,12 @@ export function Header() {
         <nav className="flex items-center gap-3 whitespace-nowrap text-base font-semibold sm:gap-7 sm:text-[1.0625rem]">
           {shopping && <NavLink className={item} to="/deals" viewTransition>Deals</NavLink>}
           {signedIn && state.profile.role === 'customer' && <NavLink className={item} to="/orders" viewTransition>My orders</NavLink>}
+          {signedIn && state.profile.role === 'owner' && (
+            <>
+              <NavLink className={item} to="/shop" end viewTransition>Bakery</NavLink>
+              <NavLink className={item} to="/shop/sales" viewTransition>Sales</NavLink>
+            </>
+          )}
           {signedIn && (
             <button className={item} onClick={logOut}>{state.profile.is_demo ? 'Leave demo' : 'Log out'}</button>
           )}

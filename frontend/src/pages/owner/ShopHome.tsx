@@ -187,8 +187,9 @@ export function ShopHome() {
       {past.length > 0 && (
         <section className="mt-12">
           <h2 className="text-3xl">Earlier</h2>
+          {past.length > 10 && <p className="mt-2 text-plum-soft">The last 10. <Link className="link" to="/shop/sales">See all sales</Link></p>}
           <ul className="mt-3 divide-y divide-line border-y border-line">
-            {past.map((item) => <ItemRow key={item.id} item={item} onChange={change} />)}
+            {past.slice(0, 10).map((item) => <ItemRow key={item.id} item={item} onChange={change} />)}
           </ul>
         </section>
       )}

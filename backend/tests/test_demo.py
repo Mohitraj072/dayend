@@ -1,5 +1,6 @@
 """Sample bakeries and private demo accounts."""
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
 
 import psycopg
 import pytest
@@ -73,7 +74,7 @@ def test_demo_bakery_is_ready_and_private(call, client, new_user, buyer):
     assert (shop["kind"], shop["status"]) == ("demo", "approved")
     assert call(owner, "GET", "/shop").json["id"] == shop["id"]
     items = call(owner, "GET", "/shop/items").json
-    assert len(items) == 2
+    assert len([i for i in items if datetime.fromisoformat(i["pickup_end"]) > datetime.now(timezone.utc)]) == 2
     assert call(owner, "POST", "/shop/items", item(title="Rude words")).status_code == 201
     assert client.get("/api/deals").json == []
     assert client.get(f"/api/deals/{items[0]['id']}").status_code == 404

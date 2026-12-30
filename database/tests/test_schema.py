@@ -177,7 +177,8 @@ def test_browser_has_no_direct_access(db, role):
                  "collect_order(gen_random_uuid(), gen_random_uuid())",
                  "cancel_order(gen_random_uuid(), gen_random_uuid())", "clean_demos()",
                  "refresh_samples()", "make_demo_shop(gen_random_uuid())",
-                 "price_at(2, 1, now(), now())"]:
+                 "price_at(2, 1, now(), now())",
+                 "make_demo_history(gen_random_uuid(), gen_random_uuid())"]:
         with pytest.raises(psycopg.errors.InsufficientPrivilege):
             db.execute(f"select {call}")
 
